@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FrenRider.Models;
@@ -69,6 +70,7 @@ public partial class CombatService
     public string StateDetail { get; private set; } = "";
     public string ActivePreset { get; private set; } = "";
     public bool WrathAutoActive => wrathAutoActive;
+    internal bool AutomaticTargetFilterAvailable { get; private set; }
     internal DutyCombatAuthority DutyAuthority => dutyCombatAuthorityPolicy.Authority;
     internal bool IsQuestionableSoloAuthorityActive
         => dutyCombatAuthorityPolicy.Authority == DutyCombatAuthority.QuestionableSolo;
@@ -92,6 +94,8 @@ public partial class CombatService
 
     public void ClearExternalAutomationRuntimeState(string reason)
     {
+        AutomaticTargetFilterAvailable = false;
+        plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
         plugin.AutorotIpcService.ResetOwnedDeathRecovery();
         ReleaseQuestingRsrAggroForDeparture(reason);
         questingRsrStopSelection = null;
@@ -151,9 +155,11 @@ public partial class CombatService
 
     public void Update()
     {
+        AutomaticTargetFilterAvailable = false;
         var config = plugin.ConfigManager.GetActiveConfig();
         if (plugin.IsWaitingForDuty)
         {
+            plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
             plugin.AutorotIpcService.ResetOwnedDeathRecovery();
             return; // The activation transition suspends only work owned by this instance.
         }
@@ -165,13 +171,20 @@ public partial class CombatService
         var now = Environment.TickCount64;
         if (config.Enabled && plugin.CoppeliaPowerlevelLeaseService.IsLeaseActive)
         {
+            plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
             plugin.AutorotIpcService.ResetOwnedDeathRecovery();
             HandleCoppeliaPowerlevelLease(config, inCombat, inDuty);
             return;
         }
         ObserveDungeonRsrAggro(config, inDuty);
-        plugin.AutorotIpcService.ObserveOwnedBossModIdentity(GetBossModPresetProvider(GetSelectedRotationPluginName(config)),
+        var selectedProvider = GetSelectedRotationPluginName(config);
+        var provider = GetBossModPresetProvider(selectedProvider);
+        plugin.AutorotIpcService.ObserveOwnedBossModIdentity(provider,
             plugin.ConfigManager.CurrentAccountId, plugin.ConfigManager.ActiveCharacterKey, config);
+        var targetFilter = plugin.ConfigManager.GetEffectiveAutomaticTargetFilter(plugin.Configuration.AutomaticTargetFilter);
+        plugin.AutorotIpcService.ReleaseTargetFilterPresetIfNeeded(provider,
+            config.Enabled && CanUseAutomaticTargetFilter(targetFilter.Enabled, config.BossModAI, selectedProvider,
+                zoneService.CurrentZone, inDuty));
 
         if (!config.Enabled)
         {
@@ -203,6 +216,15 @@ public partial class CombatService
                     || !IsAdsInteractionVbmPauseActive(GetSelectedRotationPluginName(config))));
 
 
+        var player = Plugin.ObjectTable.LocalPlayer;
+        bool? dead = player is null ? null : player.CurrentHp == 0 || Plugin.Condition[ConditionFlag.Unconscious];
+        var ready = dead == false && Plugin.ClientState.IsLoggedIn
+            && !Plugin.Condition[ConditionFlag.BetweenAreas] && !Plugin.Condition[ConditionFlag.BetweenAreas51]
+            && !Plugin.Condition[ConditionFlag.WatchingCutscene] && !Plugin.Condition[ConditionFlag.WatchingCutscene78]
+            && !Plugin.Condition[ConditionFlag.OccupiedInCutSceneEvent];
+        if (!ready || mountedOrMounting || zoneService.ZoneChanged || !CanUseAutomaticTargetFilterContext(inDuty))
+            plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
+
         // if (authorityDecision.ShouldForceCombatOff)
         //     ForceDutyCombatOff("QuestionableSolo duty authority");
 
@@ -227,12 +249,6 @@ public partial class CombatService
             return;
         }
 
-        var player = Plugin.ObjectTable.LocalPlayer;
-        bool? dead = player is null ? null : player.CurrentHp == 0 || Plugin.Condition[ConditionFlag.Unconscious];
-        var ready = dead == false && Plugin.ClientState.IsLoggedIn
-            && !Plugin.Condition[ConditionFlag.BetweenAreas] && !Plugin.Condition[ConditionFlag.BetweenAreas51]
-            && !Plugin.Condition[ConditionFlag.WatchingCutscene] && !Plugin.Condition[ConditionFlag.WatchingCutscene78]
-            && !Plugin.Condition[ConditionFlag.OccupiedInCutSceneEvent];
         var recoveryAllowed = inDuty && dutyCombatAuthorityPolicy.Authority == DutyCombatAuthority.FrenRider
             && dutyCombatAuthorityPolicy.FrenRiderBootstrapComplete && !mountedOrMounting
             && !IsCombatSetupHeld(inDuty) && !plugin.PhoenixDownRecoveryService.HoldMovement
@@ -399,6 +415,85 @@ public partial class CombatService
         }
 
         TryApplyPendingCombatSettingsRefresh(config, now, inCombat, inDuty);
+        if (ready && !mountedOrMounting && player is not null)
+            UpdateAutomaticTargetFilter(config, player, inDuty, targetFilter);
+    }
+
+    private void UpdateAutomaticTargetFilter(CharacterConfig config, IPlayerCharacter player, bool inDuty,
+        AutomaticTargetFilterSettings settings)
+    {
+        if (!settings.Enabled)
+            return;
+
+        var provider = GetSelectedRotationPluginName(config);
+        if (!CanUseAutomaticTargetFilter(true, config.BossModAI, provider, zoneService.CurrentZone, inDuty)
+            || !CanUseAutomaticTargetFilterContext(inDuty))
+            return;
+
+        var identity = AdsIntegrationService.ReadLiveDutyIdentity();
+        var preset = GetBossModPresetForPlugin(config, provider);
+        if (identity.TerritoryTypeId != zoneService.TerritoryId || inDuty != (identity.ContentFinderConditionId != 0)
+            || !plugin.AutorotIpcService.CanPickAutomaticHardTarget(provider, preset,
+                identity.TerritoryTypeId, identity.ContentFinderConditionId, player.EntityId, player.ClassJob.RowId,
+                command => TrySendCommand(command)))
+        {
+            plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
+            return;
+        }
+
+        AutomaticTargetFilterAvailable = true;
+        if (Plugin.TargetManager.Target is not null)
+            return;
+
+        var joinedFateId = zoneService.CurrentFateId;
+        var candidate = AutomaticHardTargetChooser.Choose(player, joinedFateId, zoneService.InFate,
+            settings.ExcludeFateCreatures, settings.MaximumRange, settings.RequireLineOfSight);
+        if (candidate is not null && Plugin.TargetManager.Target is null)
+            Plugin.TargetManager.Target = candidate;
+    }
+
+    internal static bool CanUseAutomaticTargetFilter(bool enabled, int bossModAi, string provider, ZoneType zone, bool inDuty)
+        => enabled && bossModAi == 1 && AutorotIpcService.IsNativeBossModProvider(provider)
+            && zone == (inDuty ? ZoneType.Duty : ZoneType.Overworld);
+
+    private bool CanUseAutomaticTargetFilterContext(bool inDuty)
+        => plugin.IsFrenRiderRunActive && !IsCombatSetupHeld(inDuty) && !Plugin.Condition[ConditionFlag.LoggingOut]
+            && !plugin.AdsIntegrationService.ShouldPauseDutySystems && !plugin.AdsDutyIpcService.IsInteractionVbmPauseActive
+            && questionableIpcService.QuestActivityReadable && !questionableIpcService.QuestAutomationActive
+            && (!inDuty || dutyCombatAuthorityPolicy.Authority == DutyCombatAuthority.FrenRider);
+
+    private bool? ApplyAutomaticTargetFilterPreset(CharacterConfig config, string provider, string preset, string reason)
+    {
+        var inDuty = IsInDuty();
+        if (!CanUseAutomaticTargetFilter(
+                plugin.ConfigManager.GetEffectiveAutomaticTargetFilter(plugin.Configuration.AutomaticTargetFilter).Enabled,
+                config.BossModAI, provider, zoneService.CurrentZone, inDuty)
+            || !ShouldApplyPreset(preset) || !CanUseAutomaticTargetFilterContext(inDuty)
+            || Plugin.ObjectTable.LocalPlayer is not { IsDead: false, CurrentHp: > 0 } player
+            || Plugin.Condition[ConditionFlag.Mounted] || Plugin.Condition[ConditionFlag.Mounting71]
+            || Plugin.Condition[ConditionFlag.BetweenAreas] || Plugin.Condition[ConditionFlag.BetweenAreas51]
+            || Plugin.Condition[ConditionFlag.WatchingCutscene] || Plugin.Condition[ConditionFlag.WatchingCutscene78]
+            || Plugin.Condition[ConditionFlag.OccupiedInCutSceneEvent]
+            || (provider == "BMR" && !config.ConfigureRotationPresetManually
+                && AutorotIpcService.IsDhogHealerJob(player.ClassJob.RowId)))
+            return null;
+
+        var identity = AdsIntegrationService.ReadLiveDutyIdentity();
+        if (identity.TerritoryTypeId != zoneService.TerritoryId || inDuty != (identity.ContentFinderConditionId != 0)
+            || !plugin.AutorotIpcService.CanPrepareAutomaticTargetFilterPreset(provider, preset,
+                identity.TerritoryTypeId, identity.ContentFinderConditionId, player.EntityId, player.ClassJob.RowId))
+            return null;
+
+        // An explicit AI Off clears the active native preset. Apply the selected
+        // rotation after Off, so healing and utility can run with no hard target.
+        var applied = ApplyConfiguredBossModAiState(config, provider, reason)
+            && plugin.AutorotIpcService.ConfirmTargetFilterAiOff(provider)
+            && plugin.AutorotIpcService.ApplyTargetFilterManualTargeting(provider, command => TrySendCommand(command))
+            && ApplyBossModPreset(provider, preset, reason)
+            && plugin.AutorotIpcService.ConfirmTargetFilterPreset(provider, preset, player.ClassJob.RowId);
+        if (!applied)
+            plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
+        return applied;
     }
 
     private DutyCombatAuthorityDecision RefreshDutyCombatAuthority(
@@ -1022,7 +1117,8 @@ public partial class CombatService
             lastActivePluginIdx = Array.IndexOf(RotationPluginNames, pluginName);
         var bossModPreset = GetBossModPresetForPlugin(config, pluginName);
         ActivePreset = bossModPreset;
-        ApplyBossModPreset(pluginName, bossModPreset, reason);
+        _ = ApplyAutomaticTargetFilterPreset(config, pluginName, bossModPreset, reason)
+            ?? ApplyBossModPreset(pluginName, bossModPreset, reason);
     }
 
     public void ApplyBossModFollowStartupDefaults()
@@ -1299,16 +1395,20 @@ public partial class CombatService
             return;
         }
         var previous = lastAppliedCombatSettings!;
-        if (previous.Preset != settings.Preset)
+        if (previous.Preset != settings.Preset || previous.BossModAI != settings.BossModAI
+            || previous.TargetFilterPresetEnabled != settings.TargetFilterPresetEnabled)
         {
-            ValidateCurrentManualPreset(config, settings.Provider);
+            if (previous.Preset != settings.Preset)
+                ValidateCurrentManualPreset(config, settings.Provider);
             var preset = GetBossModPresetForPlugin(config, settings.Provider);
-            if (!ApplyBossModPreset(settings.Provider, preset, "preset selection change"))
+            var filterApplied = ApplyAutomaticTargetFilterPreset(config, settings.Provider, preset, "Combat / AI config change");
+            if (filterApplied == false)
                 return;
-        }
-        if (previous.BossModAI != settings.BossModAI)
-        {
-            if (!ApplyConfiguredBossModAiState(config, settings.Provider, "BossMod AI selection change"))
+            if (filterApplied is null && previous.Preset != settings.Preset
+                && !ApplyBossModPreset(settings.Provider, preset, "preset selection change"))
+                return;
+            if (filterApplied is null && previous.BossModAI != settings.BossModAI
+                && !ApplyConfiguredBossModAiState(config, settings.Provider, "BossMod AI selection change"))
                 return;
         }
         if (settings.Provider == "RSR")
@@ -1344,9 +1444,13 @@ public partial class CombatService
     }
 
     private CombatSettingsSnapshot CaptureCombatSettings(CharacterConfig config)
-        => new(config, GetSelectedRotationPluginName(config),
-            GetBossModPresetForPlugin(config, GetSelectedRotationPluginName(config)), config.BossModAI,
-            config.RotationType, GetEffectiveRsrAggro(config), config.PositionalInCombat, config.DaedalusTargetMode);
+    {
+        var provider = GetSelectedRotationPluginName(config);
+        return new(config, provider, GetBossModPresetForPlugin(config, provider), config.BossModAI,
+            config.RotationType, GetEffectiveRsrAggro(config), config.PositionalInCombat, config.DaedalusTargetMode,
+            config.BossModAI == 1 && AutorotIpcService.IsNativeBossModProvider(provider)
+                && plugin.ConfigManager.GetEffectiveAutomaticTargetFilter(plugin.Configuration.AutomaticTargetFilter).Enabled);
+    }
 
     internal static bool RequiresCombatActivation(CombatSettingsSnapshot? previous, CombatSettingsSnapshot current)
         => previous is null || !ReferenceEquals(previous.Profile, current.Profile)
@@ -1580,7 +1684,8 @@ public partial class CombatService
 
         ApplyBossModDefaultSettingsOnce(pluginName, selectedPreset, reason);
         ApplyBossModMovementUnlockOnce(pluginName, selectedPreset, reason);
-        if (!ApplyBossModPreset(pluginName, selectedPreset, reason) && (pluginName is "BMR" or "GodMod" or "VBM"))
+        var filterApplied = ApplyAutomaticTargetFilterPreset(config, pluginName, selectedPreset, reason);
+        if (!(filterApplied ?? ApplyBossModPreset(pluginName, selectedPreset, reason)) && (pluginName is "BMR" or "GodMod" or "VBM"))
             return false;
 
         switch (pluginName)
@@ -1606,7 +1711,7 @@ public partial class CombatService
                 break;
         }
 
-        return ApplyConfiguredBossModAiState(config, pluginName, reason);
+        return filterApplied == true || ApplyConfiguredBossModAiState(config, pluginName, reason);
     }
 
     private void ApplyBossModDefaultSettingsOnce(string pluginName, string selectedPreset, string reason)
@@ -2220,7 +2325,8 @@ public partial class CombatService
 }
 
 internal sealed record CombatSettingsSnapshot(CharacterConfig Profile, string Provider, string Preset,
-    int BossModAI, int RotationType, int RsrAggroType, int Positional, DaedalusTargetMode DaedalusTargetMode);
+    int BossModAI, int RotationType, int RsrAggroType, int Positional, DaedalusTargetMode DaedalusTargetMode,
+    bool TargetFilterPresetEnabled = false);
 
 internal sealed record QuestingRsrAggroOwnership(string Account, string Character, CharacterConfig Profile,
     DungeonRsrLiveOwnership Live);

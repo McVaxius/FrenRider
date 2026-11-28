@@ -3387,4 +3387,46 @@
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>使控件和选中状态更易于区分。</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>自动目标筛选</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>全局默认目标设置</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>角色专用目标设置</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>继承全局设置</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>正在使用全局默认设置</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>正在使用角色专用设置</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>最大目标距离（米）</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>需要视线畅通</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>排除临危受命的怪物</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>适用于 FrenRider 的自动目标选择。</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>没有已保存的角色处于活动状态</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>选择已保存的角色以编辑其专用目标设置。</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>自定义目标设置</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>需要关闭 BossMod AI，并使用由 FrenRider 管理的兼容循环预设。</value>
+  </data>
 </root>

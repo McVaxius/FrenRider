@@ -3387,4 +3387,46 @@
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>コントロールや選択状態をより見分けやすくします。</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>自動ターゲットフィルター</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>ターゲット設定の共通既定値</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>キャラクター別ターゲット設定</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>共通設定を引き継ぐ</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>共通の既定値を使用中</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>キャラクター別設定を使用中</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>最大ターゲット距離（ヤルム）</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>視線が通る対象のみ</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>FATEの敵を除外</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>FrenRiderの自動ターゲット選択に適用されます。</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>アクティブな保存済みキャラクターがありません</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>ターゲット設定を変更するには保存済みのキャラクターを選択してください。</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>カスタム設定</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>BossMod AIをオフにし、FrenRiderが管理する対応ローテーションプリセットを使用してください。</value>
+  </data>
 </root>

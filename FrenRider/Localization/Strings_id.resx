@@ -3492,4 +3492,46 @@ Aktif: gunakan preset BossMod di bawah dengan penyedia rotasi apa pun. Preset kh
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Membuat kontrol dan status pilihan lebih mudah dibedakan.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Filter target otomatis</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Target global bawaan</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Pengaturan target karakter</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Ikuti pengaturan global</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Menggunakan bawaan global</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Menggunakan pengaturan karakter</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Jarak target maksimum (yalm)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Wajib ada garis pandang</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>Kecualikan makhluk FATE</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>Berlaku untuk pemilihan target otomatis FrenRider.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>Tidak ada karakter tersimpan yang aktif</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Pilih karakter tersimpan untuk mengubah pengaturan targetnya.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Target kustom</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Memerlukan AI BossMod nonaktif dan preset rotasi yang kompatibel serta dikelola FrenRider.</value>
+  </data>
 </root>

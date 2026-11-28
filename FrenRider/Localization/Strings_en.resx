@@ -3486,4 +3486,46 @@ On: use the BossMod presets below with any rotation provider. A custom preset ma
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Makes controls and selection states more distinct.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Automatic target filter</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Global targeting default</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Character targeting override</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Inherit global settings</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Using global default</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Using character override</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Maximum target range (yalms)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Require line of sight</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>Exclude FATE creatures</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>Applies to FrenRider automatic target selection.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>No active saved character</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Select a saved character to edit its targeting override.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Custom targeting</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Requires BossMod AI Off and a compatible rotation preset managed by FrenRider.</value>
+  </data>
 </root>

@@ -3492,4 +3492,46 @@ Włączone: używaj poniższych presetów BossMod z dowolnym dostawcą rotacji. 
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Ułatwia rozróżnianie elementów sterujących i stanów zaznaczenia.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Filtr automatycznego wyboru celu</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Globalne ustawienia wyboru celu</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Wybór celu dla postaci</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Dziedzicz ustawienia globalne</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Używane są ustawienia globalne</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Używane są ustawienia postaci</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Maksymalna odległość od celu (yalmy)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Wymagaj linii widoczności</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>Wyklucz stworzenia FATE</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>Dotyczy automatycznego wyboru celu przez FrenRider.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>Brak aktywnej zapisanej postaci</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Wybierz zapisaną postać, aby zmienić jej ustawienia wyboru celu.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Ustawienia własne</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Wymaga wyłączenia AI BossMod i zgodnego zestawu rotacji zarządzanego przez FrenRider.</value>
+  </data>
 </root>

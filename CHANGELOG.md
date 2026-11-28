@@ -1,5 +1,6 @@
 Upcoming
 
+- **Added an optional automatic target filter.** Set global defaults and character overrides in Combat settings, and toggle the filter from the mini window. Supported automatic target picks respect the configured range and optional line-of-sight and FATE filters.
 - **Fixed follow jumps and mount takeoff on localized clients.** Fren Rider uses the game's Jump action directly.
 - **Fixed teleport offers on the Simplified Chinese client.** Automatic acceptance recognizes the party teleport prompt and respects the Teleport offers setting.
 

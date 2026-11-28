@@ -1918,6 +1918,7 @@ public partial class ConfigWindow : Window, IDisposable
                      GetEditingRemoteProfile() == null)
                 UiGui.TextWrapped("Temporary DAD profile supplies the effective rotation; the controls below edit the saved profile.");
         }, 2);
+        UiGui.LcarsPanel("##CombatAutomaticTargetFilter", DrawAutomaticTargetFilterSettings, 1);
         MaterialSettings.Columns("##CombatGroups", UiGui.SettingsMinimum("Rotation Plugin (Foray)", "RSR Operating Mode", "Configure rotation preset manually"), () =>
         {
             UiGui.LcarsPanel("##CombatSection0", () =>
@@ -2216,6 +2217,67 @@ public partial class ConfigWindow : Window, IDisposable
             }, 2);
         });
     }
+
+    private void DrawAutomaticTargetFilterSettings()
+    {
+        UiGui.SettingsSection("Global targeting default");
+        UiGui.TextDisabled("Applies to FrenRider automatic target selection.");
+        var global = plugin.Configuration.AutomaticTargetFilter;
+        var enabled = global.Enabled;
+        UiGui.Checkbox("Automatic target filter", ref enabled);
+        var editedGlobal = AutomaticTargetFilterUi.DrawFields(global with { Enabled = enabled });
+        if (editedGlobal != global)
+        {
+            plugin.Configuration.AutomaticTargetFilter = editedGlobal;
+            plugin.Configuration.Save();
+            global = editedGlobal;
+        }
+        AutomaticTargetFilterUi.DrawAvailability(configManager.GetEffectiveAutomaticTargetFilter(global).Enabled,
+            plugin.CombatService.AutomaticTargetFilterAvailable);
+
+        UiGui.SettingsSection("Character targeting override");
+        if (!string.IsNullOrEmpty(editingRemoteRowId) || string.IsNullOrEmpty(editingCharacterKey)
+            || configManager.GetCurrentAccount(editingAccountId) is not { } account
+            || !account.Characters.TryGetValue(editingCharacterKey, out var saved))
+        {
+            UiGui.TextDisabled("Select a saved character to edit its targeting override.");
+            return;
+        }
+
+        var previousMode = saved.AutomaticTargetFilterMode;
+        var mode = (int)previousMode;
+        bool changed;
+        ImGui.PushID("CharacterAutomaticTargetFilter");
+        try
+        {
+            ImGui.SetNextItemWidth(MaterialLayout.FitNextItemWidth(ImGui.GetContentRegionAvail().X, UiHelpers.Scale(200)));
+            changed = UiGui.Combo("##CharacterTargetFilterMode", ref mode,
+                AutomaticTargetFilterModes, AutomaticTargetFilterModes.Length);
+            if (changed)
+            {
+                if (previousMode == AutomaticTargetFilterMode.Inherit)
+                    saved.AutomaticTargetFilter = global;
+                saved.AutomaticTargetFilterMode = (AutomaticTargetFilterMode)mode;
+            }
+
+            if (saved.AutomaticTargetFilterMode == AutomaticTargetFilterMode.Custom)
+            {
+                var current = saved.AutomaticTargetFilter;
+                var edited = AutomaticTargetFilterUi.DrawFields(current);
+                if (edited != current)
+                {
+                    saved.AutomaticTargetFilter = edited;
+                    changed = true;
+                }
+            }
+        }
+        finally { ImGui.PopID(); }
+
+        if (changed)
+            SaveEditingAccount();
+    }
+
+    private static readonly string[] AutomaticTargetFilterModes = ["Inherit global settings", "Off", "Custom targeting"];
 
     private void DrawHacksSection(CharacterConfig config)
     {

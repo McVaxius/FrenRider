@@ -131,6 +131,14 @@ public class CharacterConfig
     public int HClingReset { get; set; } = 10;
 
     // --- Combat / AI ---
+    public AutomaticTargetFilterMode AutomaticTargetFilterMode { get; set; }
+    private AutomaticTargetFilterSettings automaticTargetFilter = new();
+    public AutomaticTargetFilterSettings AutomaticTargetFilter
+    {
+        get => automaticTargetFilter;
+        set => automaticTargetFilter = value.Normalize();
+    }
+
     public bool TryToCatchBeasts { get; set; } = true;
     public int CaptureHpFarBelow
     {
@@ -339,6 +347,8 @@ public class CharacterConfig
             IgnoreFates = IgnoreFates,
             Formation = Formation,
             HClingReset = HClingReset,
+            AutomaticTargetFilterMode = AutomaticTargetFilterMode,
+            AutomaticTargetFilter = AutomaticTargetFilter,
             TryToCatchBeasts = TryToCatchBeasts,
             CaptureHpFarBelow = CaptureHpFarBelow,
             CaptureHpNearOrEqual = CaptureHpNearOrEqual,

@@ -520,6 +520,19 @@ public class ConfigManager : IDadProfileStore
     internal bool TryGetLocalActiveConfig(out CharacterConfig? activeConfig)
         => TryResolveActiveConfig(GetCurrentAccount(), CurrentAccountId, ActiveCharacterKey, out activeConfig);
 
+    internal AutomaticTargetFilterSettings GetEffectiveAutomaticTargetFilter(AutomaticTargetFilterSettings globalSettings)
+    {
+        if (!TryGetLocalActiveConfig(out var localConfig) || localConfig == null)
+            return new();
+
+        return localConfig.AutomaticTargetFilterMode switch
+        {
+            AutomaticTargetFilterMode.Inherit => globalSettings.Normalize(),
+            AutomaticTargetFilterMode.Custom => localConfig.AutomaticTargetFilter with { Enabled = true },
+            _ => new(),
+        };
+    }
+
     internal static bool TryResolveActiveConfig(
         AccountConfig? account,
         string? currentAccountId,
@@ -989,6 +1002,8 @@ public class ConfigManager : IDadProfileStore
 
         var replacement = incoming.Clone();
         replacement.ProfileAcceptancePolicy = localConfig.ProfileAcceptancePolicy;
+        replacement.AutomaticTargetFilterMode = localConfig.AutomaticTargetFilterMode;
+        replacement.AutomaticTargetFilter = localConfig.AutomaticTargetFilter;
         previousEnabled = localConfig.Enabled;
         currentEnabled = replacement.Enabled;
         beforeReplace?.Invoke();

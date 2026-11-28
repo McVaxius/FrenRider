@@ -1,4 +1,5 @@
 using Dalamud.Configuration;
+using FrenRider.Models;
 using System;
 
 namespace FrenRider;
@@ -122,6 +123,13 @@ public class Configuration : IPluginConfiguration
     public bool KrangleEnabled { get; set; } = false;
     public float LeftPanelWidth { get; set; } = 240f;
     public bool DontMoveWhileCasting { get; set; } = ConfigurationMigration.DefaultDontMoveWhileCasting;
+
+    private AutomaticTargetFilterSettings automaticTargetFilter = new();
+    public AutomaticTargetFilterSettings AutomaticTargetFilter
+    {
+        get => automaticTargetFilter;
+        set => automaticTargetFilter = value.Normalize();
+    }
 
     // Opt-in development probe; independent of character and temporary DAD profiles.
     public bool ChocoboProbeAfterReload { get; set; } = false;

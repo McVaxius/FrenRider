@@ -3387,4 +3387,46 @@ Activado: usa los ajustes de BossMod de abajo con cualquier proveedor de rotaci�
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Hace que los controles y los estados de selección se distingan mejor.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Filtro de selección automática de objetivos</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Selección de objetivos global</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Selección de objetivos del personaje</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Heredar ajustes globales</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Se usa el ajuste global</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Se usa el ajuste del personaje</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Distancia máxima al objetivo (yalms)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Requerir línea de visión</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>Excluir criaturas de FATE</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>Se aplica a la selección automática de objetivos de FrenRider.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>No hay un personaje guardado activo</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Selecciona un personaje guardado para editar su selección de objetivos.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Selección personalizada</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Requiere desactivar la IA de BossMod y usar un preajuste de rotación compatible gestionado por FrenRider.</value>
+  </data>
 </root>

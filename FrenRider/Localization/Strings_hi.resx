@@ -3398,4 +3398,46 @@
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>नियंत्रणों और चयन की स्थितियों को अधिक स्पष्ट बनाता है।</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>स्वचालित लक्ष्य फ़िल्टर</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>लक्ष्य चुनने की वैश्विक डिफ़ॉल्ट सेटिंग</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>पात्र की लक्ष्य सेटिंग</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>वैश्विक सेटिंग अपनाएँ</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>वैश्विक डिफ़ॉल्ट लागू है</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>पात्र की सेटिंग लागू है</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>लक्ष्य की अधिकतम दूरी (याल्म)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>सीधी दृष्टि आवश्यक</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>FATE जीवों को छोड़ें</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>यह FrenRider के स्वचालित लक्ष्य चयन पर लागू होता है।</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>कोई सहेजा गया पात्र सक्रिय नहीं है</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>लक्ष्य सेटिंग बदलने के लिए कोई सहेजा गया पात्र चुनें।</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>कस्टम लक्ष्य सेटिंग</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>इसके लिए BossMod AI बंद होना चाहिए और FrenRider को संगत रोटेशन प्रीसेट प्रबंधित करना चाहिए।</value>
+  </data>
 </root>

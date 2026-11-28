@@ -1,3 +1,5 @@
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
 using FrenRider.Models;
 using FrenRider.Services;
 using System.Text.Json;
@@ -9,6 +11,51 @@ public sealed class ConfigManagerActiveCharacterTests
     private const string ActiveCharacterKey = "Active Character@Excalibur";
     private const string OtherCharacterKey = "Other Character@Excalibur";
     private const string DifferentAccountCharacterKey = "Different Account@Excalibur";
+
+    [Fact]
+    public void AutomaticTargetFilterRoundTripsAndUsesSavedCharacterDuringTemporaryProfile()
+    {
+        var global = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{}")!;
+        Assert.Equal(new AutomaticTargetFilterSettings(false, 30f, false, false), global.AutomaticTargetFilter);
+        global.AutomaticTargetFilter = new(true, 28f, true, false);
+        var reloadedGlobal = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(global))!;
+        Assert.Equal(global.AutomaticTargetFilter, reloadedGlobal.AutomaticTargetFilter);
+
+        var directory = Directory.CreateTempSubdirectory("FrenRiderTests-");
+        try
+        {
+            var account = CreateAccount();
+            var legacyCharacter = JsonSerializer.Deserialize<CharacterConfig>("""{"Enabled":true}""")!;
+            Assert.Equal(AutomaticTargetFilterMode.Inherit, legacyCharacter.AutomaticTargetFilterMode);
+            Assert.Equal(new AutomaticTargetFilterSettings(false, 30f, false, false), legacyCharacter.AutomaticTargetFilter);
+            account.Characters[OtherCharacterKey] = legacyCharacter;
+            var custom = new AutomaticTargetFilterSettings(true, 17.5f, false, true);
+            account.Characters[ActiveCharacterKey].AutomaticTargetFilterMode = AutomaticTargetFilterMode.Custom;
+            account.Characters[ActiveCharacterKey].AutomaticTargetFilter = custom;
+            WriteAccount(directory.FullName, account);
+
+            var pluginInterface = ActivationModeTests.Proxy<IDalamudPluginInterface>(
+                (method, _) => method.Name == "GetPluginConfigDirectory" ? directory.FullName : null);
+            var manager = new ConfigManager(pluginInterface, ActivationModeTests.Proxy<IPluginLog>((_, _) => null));
+            manager.CurrentAccountId = account.AccountId;
+            manager.EnsureCharacterExists("Active Character", "Excalibur");
+            Assert.Equal(custom, manager.GetEffectiveAutomaticTargetFilter(reloadedGlobal.AutomaticTargetFilter));
+
+            var overlay = new CharacterConfig { Enabled = true, AutomaticTargetFilterMode = AutomaticTargetFilterMode.Off };
+            Assert.True(manager.TryInstallTemporaryProfile(new("owner", "island", "character", "proposal"), overlay));
+            Assert.Same(overlay, manager.GetActiveConfig());
+            Assert.Equal(custom, manager.GetEffectiveAutomaticTargetFilter(reloadedGlobal.AutomaticTargetFilter));
+
+            manager.EnsureCharacterExists("Other Character", "Excalibur");
+            Assert.Equal(reloadedGlobal.AutomaticTargetFilter,
+                manager.GetEffectiveAutomaticTargetFilter(reloadedGlobal.AutomaticTargetFilter));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
 
     [Fact]
     public void LauncherAccountSelectionGroupsCharactersSeparatesAccountsAndPreservesLegacyProfile()

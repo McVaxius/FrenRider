@@ -240,6 +240,208 @@ public class AutorotIpcService : IDisposable
     internal bool IsSelectedBossModAvailable(string rotationProvider)
         => TryGetSelectedBossModInstance(rotationProvider, out _);
 
+    internal bool CanPrepareAutomaticTargetFilterPreset(string provider, string name,
+        uint territoryId, uint contentId, ulong playerId, uint job)
+    {
+        try
+        {
+            if (!TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                || !HasOrdinaryTargetFilterContext(live, rotation, territoryId, contentId, playerId, job)
+                || LiveMember(rotation, "Database") is not { } database
+                || LiveMember(database, "Presets") is not { } presets
+                || LiveMember(presets, "AllPresets") is not IEnumerable entries)
+                return false;
+
+            var preset = entries.Cast<object>().SingleOrDefault(entry => LiveMember(entry, "Name") as string == name);
+            var assembly = rotation.GetType().Assembly;
+            if (preset is null || !IsTargetFilterPresetSafe(preset, assembly, job))
+                return false;
+
+            var current = ReadBossModSettings(provider, assembly);
+            return ownedSettings!.CanChangeAi(current) && ownedSettings.CanChangeRuntime(current)
+                && (current.ManualTarget is true || !ownedSettings.TargetFilterManualTargetChanged
+                    && ownedSettings.CanChangeManualTarget(current.ManualTarget));
+        }
+        catch { return false; }
+    }
+
+    internal bool ConfirmTargetFilterAiOff(string provider)
+    {
+        try
+        {
+            return TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                && LiveMember(live, "_ai") is { } ai && HasNoNativeValue(ai, "Beh") && HasNoNativeValue(rotation, "Preset")
+                && ownedSettings?.OwnedRuntime is { ForceDisabled: false, Names.Count: 0 };
+        }
+        catch { return false; }
+    }
+
+    internal bool ApplyTargetFilterManualTargeting(string provider, Func<string, bool> sendCommand)
+    {
+        try
+        {
+            return TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                && ApplyTargetFilterManualTargeting(live, rotation.GetType().Assembly, sendCommand);
+        }
+        catch { return false; }
+    }
+
+    private bool ApplyTargetFilterManualTargeting(object live, Assembly assembly, Func<string, bool> sendCommand)
+        => LiveMember(live, "_ai") is { } ai && HasNoNativeValue(ai, "Beh")
+            && ReadAiConfig(assembly) is { } config
+            && (LiveMember(config, "ManualTarget") is true
+                || ownedSettings?.TargetFilterManualTargetChanged == false
+                    && ApplyOwnedManualTargeting(true, sendCommand));
+
+    internal bool ConfirmTargetFilterPreset(string provider, string name, uint job)
+    {
+        try
+        {
+            if (!TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                || LiveMember(live, "_ai") is not { } ai || !HasNoNativeValue(ai, "Beh")
+                || ownedSettings?.OwnedRuntime is not { ForceDisabled: false, Names.Count: 1 } runtime
+                || runtime.Names[0] != name || LiveMember(rotation, "Preset") is not { } preset
+                || LiveMember(preset, "Name") as string != name)
+                return false;
+
+            ownedSettings.TargetFilterPreset = new(preset);
+            if (ReadAiConfig(rotation.GetType().Assembly) is { } config && LiveMember(config, "ManualTarget") is true
+                && IsTargetFilterPresetSafe(preset, rotation.GetType().Assembly, job))
+                return true;
+
+            ReleaseTargetFilterPreset(provider, rotation, preset);
+            return false;
+        }
+        catch { return false; }
+    }
+
+    internal bool CanPickAutomaticHardTarget(string provider, string name,
+        uint territoryId, uint contentId, ulong playerId, uint job, Func<string, bool> sendCommand)
+    {
+        try
+        {
+            return TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                && TryReadFilterOwnedPreset(rotation, out var preset)
+                && LiveMember(preset, "Name") as string == name
+                && HasOrdinaryTargetFilterContext(live, rotation, territoryId, contentId, playerId, job)
+                && IsTargetFilterPresetSafe(preset, rotation.GetType().Assembly, job)
+                && ApplyTargetFilterManualTargeting(live, rotation.GetType().Assembly, sendCommand);
+        }
+        catch { return false; }
+    }
+
+    internal void ReleaseTargetFilterPresetIfNeeded(string provider, bool filterEnabled)
+    {
+        if (!filterEnabled)
+            RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
+        if (ownedSettings?.TargetFilterPreset is null)
+            return;
+
+        try
+        {
+            if (TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                && LiveMember(live, "_ai") is { } ai && HasNoNativeValue(ai, "Beh")
+                && TryReadFilterOwnedPreset(rotation, out var preset)
+                && (!filterEnabled || LiveMember(rotation, "Planner") is { } planner && LiveMember(planner, "Plan") is not null))
+            {
+                ReleaseTargetFilterPreset(provider, rotation, preset);
+                RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
+            }
+        }
+        catch { }
+    }
+
+    private bool TryReadFilterOwnedPreset(object rotation, out object preset)
+    {
+        preset = null!;
+        if (ownedSettings?.OwnedRuntime is not { ForceDisabled: false, Names.Count: 1 } runtime
+            || ownedSettings.TargetFilterPreset is not { } reference || !reference.TryGetTarget(out var captured)
+            || !ReferenceEquals(captured, LiveMember(rotation, "Preset")) || LiveMember(captured, "Name") as string != runtime.Names[0])
+            return false;
+
+        preset = captured;
+        return true;
+    }
+
+    private void ReleaseTargetFilterPreset(string provider, object rotation, object preset)
+    {
+        if (!TryReadFilterOwnedPreset(rotation, out var current) || !ReferenceEquals(preset, current))
+            return;
+
+        var empty = new BossModRuntimePresetState(false, Array.Empty<string>());
+        if (WriteRuntimePreset(provider, empty) && HasNoNativeValue(rotation, "Preset"))
+        {
+            ownedSettings!.OwnRuntime(empty);
+            ownedSettings.TargetFilterPreset = null;
+        }
+    }
+
+    private bool TryReadTargetFilterProvider(string provider, out object live, out object rotation)
+    {
+        live = rotation = null!;
+        if (!IsNativeBossModProvider(provider) || ownedIdentity.Provider != provider || cleanupStarted || cleanupFailed
+            || ownedSettings is null || ownedProvider is null || !ownedProvider.TryGetTarget(out var captured)
+            || !TryGetLiveBossMod(provider, out var instance, out var assembly, out _) || !ReferenceEquals(instance, captured)
+            || LiveMember(captured, "_rotation") is not { } manager
+            || manager.GetType() != assembly!.GetType("BossMod.Autorotation.RotationModuleManager"))
+            return false;
+
+        live = captured;
+        rotation = manager;
+        return true;
+    }
+
+    private static bool HasOrdinaryTargetFilterContext(object live, object rotation,
+        uint territoryId, uint contentId, ulong playerId, uint job)
+        => territoryId != 0 && job is > 0 and < 64
+            && LiveMember(live, "_ws") is { } world && LiveMember(world, "IsPvPArea") is false
+            && LiveMember(world, "CurrentZone") is ushort zone && zone == territoryId
+            && LiveMember(world, "CurrentCFCID") is ushort duty && duty == contentId
+            && LiveMember(rotation, "PlayerInstanceId") is ulong nativePlayer && nativePlayer == playerId
+            && LiveMember(rotation, "Player") is { } actor && LiveMember(actor, "Class") is Enum nativeJob
+            && Convert.ToUInt32(nativeJob) == job
+            && LiveMember(live, "_bossmod") is { } boss && HasNoNativeValue(boss, "ActiveModule")
+            && LiveMember(live, "_zonemod") is { } area && HasNoNativeValue(area, "ActiveModule")
+            && LiveMember(live, "_hints") is { } hints && HasNoNativeValue(hints, "ForcedTarget")
+            && HasNoNativeValue(rotation, "Planner");
+
+    private static bool HasNoNativeValue(object value, string member)
+        => BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(value, member, out var result) && result is null;
+
+    private static bool IsTargetFilterPresetSafe(object preset, Assembly nativeAssembly, uint job)
+    {
+        if (job is 0 or >= 64 || LiveMember(preset, "Modules") is not IEnumerable modules)
+            return false;
+
+        var hasSupportedModule = false;
+        foreach (var module in modules)
+        {
+            if (module is null || LiveMember(module, "Definition") is not { } definition
+                || LiveMember(definition, "Classes") is not { } classes || LiveMember(classes, "Raw") is not ulong mask)
+                return false;
+            if ((mask & (1UL << (int)job)) == 0)
+                continue;
+            if (LiveMember(module, "Type") is not Type type || type.Assembly != nativeAssembly
+                || !IsTargetNeutralModule(type.FullName))
+                return false;
+            hasSupportedModule = true;
+        }
+        return hasSupportedModule;
+    }
+
+    internal static bool IsTargetNeutralModule(string? typeName) => typeName is
+        "BossMod.Autorotation.xan.BLM" or "BossMod.Autorotation.xan.SMN" or "BossMod.Autorotation.xan.PCT"
+        or "BossMod.Autorotation.xan.RDM" or "BossMod.Autorotation.xan.AST" or "BossMod.Autorotation.xan.SGE"
+        or "BossMod.Autorotation.xan.WHM" or "BossMod.Autorotation.xan.SCH" or "BossMod.Autorotation.xan.DRG"
+        or "BossMod.Autorotation.xan.MNK" or "BossMod.Autorotation.xan.NIN" or "BossMod.Autorotation.xan.RPR"
+        or "BossMod.Autorotation.xan.SAM" or "BossMod.Autorotation.xan.VPR" or "BossMod.Autorotation.xan.DNC"
+        or "BossMod.Autorotation.xan.MCH" or "BossMod.Autorotation.xan.DRK" or "BossMod.Autorotation.xan.GNB"
+        or "BossMod.Autorotation.xan.HealerAI" or "BossMod.Autorotation.xan.MeleeAI" or "BossMod.Autorotation.xan.RangedAI"
+        or "BossMod.Autorotation.xan.Caster" or "BossMod.Autorotation.xan.PhantomAI" or "BossMod.Autorotation.xan.BozjaAI"
+        or "BossMod.Autorotation.VeynWAR" or "BossMod.Autorotation.VeynBRD" or "BossMod.Autorotation.MiscAI.NormalMovement"
+        or "BossMod.Autorotation.MiscAI.GoToPositional" or "BossMod.Autorotation.MiscAI.StayCloseToTarget"
+        or "BossMod.Autorotation.MiscAI.StayWithinLeylines" or "BossMod.Autorotation.MiscAI.StayCloseToPartyRole";
+
     internal bool IsBmrAbsent()
     {
         try
@@ -703,30 +905,34 @@ public class AutorotIpcService : IDisposable
     }
 
     internal bool ApplyOwnedAutomaticTargeting(Func<string, bool> sendCommand)
+        => ApplyOwnedManualTargeting(false, sendCommand);
+
+    private bool ApplyOwnedManualTargeting(bool manualTarget, Func<string, bool> sendCommand)
     {
         if (!IsNativeBossModProvider(ownedIdentity.Provider) || !TryReadOwnedBossModSettings(out var before))
             return false;
-        if (before.ManualTarget == false)
+        if (before.ManualTarget == manualTarget)
             return true;
         if (!ownedSettings!.CanChangeManualTarget(before.ManualTarget))
         {
             LastStatus = "BossMod targeting retained: its original or current value is unavailable or owned elsewhere.";
             return false;
         }
-        var submitted = SendBossModAiCommand("/bmrai manualtarget off", sendCommand);
-        if (TryReadOwnedBossModSettings(out var after) && after.ManualTarget == false)
+        var mode = manualTarget ? "on" : "off";
+        var submitted = SendBossModAiCommand($"/bmrai manualtarget {mode}", sendCommand);
+        if (TryReadOwnedBossModSettings(out var after) && after.ManualTarget == manualTarget)
         {
-            ownedSettings!.OwnManualTarget(false);
+            ownedSettings!.OwnManualTarget(manualTarget);
             return true;
         }
-        LastStatus = submitted ? "BossMod automatic-targeting command was submitted but its readback was not confirmed."
-            : "BossMod automatic-targeting command dispatch failed.";
+        LastStatus = submitted ? "BossMod targeting command was submitted but its readback was not confirmed."
+            : "BossMod targeting command dispatch failed.";
         return false;
     }
 
-    internal bool RestoreOwnedAutomaticTargeting()
+    internal bool RestoreOwnedAutomaticTargeting(bool targetFilterOnly = false)
     {
-        if (ownedSettings?.OwnedManualTarget is null)
+        if (ownedSettings?.OwnedManualTarget is not { } owned || targetFilterOnly && !owned)
             return true;
         if (!TryReadOwnedBossModSettings(out var current, allowCleanup: cleanupStarted))
             return false;
@@ -735,6 +941,8 @@ public class AutorotIpcService : IDisposable
             LastStatus = "BossMod targeting restoration retained: current state is unreadable.";
             return false;
         }
+        if (owned && current.ManualTarget == false)
+            ownedSettings.TargetFilterManualTargetChanged = true;
         if (ownedSettings.GetManualTargetCleanupTarget(current.ManualTarget) is { } originalManualTarget
             && current.ManualTarget != originalManualTarget)
         {
@@ -1907,9 +2115,11 @@ internal sealed class BossModSettingsOwnership(string provider, BossModSettingsS
 {
     internal BossModSettingsSnapshot Original { get; } = original;
     internal BossModRuntimePresetState? OwnedRuntime { get; private set; }
+    internal WeakReference<object>? TargetFilterPreset { get; set; }
     internal string? OwnedStoredSelector { get; private set; }
     internal double? OwnedDistance { get; private set; }
     internal bool? OwnedManualTarget { get; private set; }
+    internal bool TargetFilterManualTargetChanged { get; set; }
     private bool? ownedAiEnabled;
 
     internal bool CanChangeRuntime(BossModSettingsSnapshot current)

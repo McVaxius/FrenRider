@@ -3492,4 +3492,46 @@ Açık: aşağıdaki BossMod ön ayarlarını herhangi bir rotasyon sağlayıcı
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Denetimlerin ve seçim durumlarının daha belirgin görünmesini sağlar.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Otomatik hedef filtresi</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Genel hedefleme varsayılanı</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Karaktere özel hedefleme</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Genel ayarları kullan</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Genel varsayılan kullanılıyor</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Karakter ayarı kullanılıyor</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Azami hedef mesafesi (yalm)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Görüş hattı gerekli</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>FATE yaratıklarını hariç tut</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>FrenRider’ın otomatik hedef seçimine uygulanır.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>Etkin kayıtlı karakter yok</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Hedefleme ayarını değiştirmek için kayıtlı bir karakter seçin.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Özel hedefleme</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>BossMod yapay zekâsı kapalı olmalı ve uyumlu rotasyon hazır ayarı FrenRider tarafından yönetilmelidir.</value>
+  </data>
 </root>

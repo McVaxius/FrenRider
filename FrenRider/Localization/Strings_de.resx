@@ -3387,4 +3387,46 @@ An: Die BossMod-Voreinstellungen unten mit jedem Rotationsanbieter verwenden. Ei
   <data name="Makes controls and selection states more distinct." xml:space="preserve">
     <value>Hebt Bedienelemente und Auswahlzustände deutlicher hervor.</value>
   </data>
+  <data name="Automatic target filter" xml:space="preserve">
+    <value>Filter für automatische Zielwahl</value>
+  </data>
+  <data name="Global targeting default" xml:space="preserve">
+    <value>Globale Zielwahlvorgabe</value>
+  </data>
+  <data name="Character targeting override" xml:space="preserve">
+    <value>Zielwahl für diesen Charakter</value>
+  </data>
+  <data name="Inherit global settings" xml:space="preserve">
+    <value>Globale Einstellungen übernehmen</value>
+  </data>
+  <data name="Using global default" xml:space="preserve">
+    <value>Globale Vorgabe aktiv</value>
+  </data>
+  <data name="Using character override" xml:space="preserve">
+    <value>Charaktervorgabe aktiv</value>
+  </data>
+  <data name="Maximum target range (yalms)" xml:space="preserve">
+    <value>Maximale Zielentfernung (Yalme)</value>
+  </data>
+  <data name="Require line of sight" xml:space="preserve">
+    <value>Sichtlinie erforderlich</value>
+  </data>
+  <data name="Exclude FATE creatures" xml:space="preserve">
+    <value>FATE-Gegner ausschließen</value>
+  </data>
+  <data name="Applies to FrenRider automatic target selection." xml:space="preserve">
+    <value>Gilt für die automatische Zielwahl von FrenRider.</value>
+  </data>
+  <data name="No active saved character" xml:space="preserve">
+    <value>Kein gespeicherter Charakter aktiv</value>
+  </data>
+  <data name="Select a saved character to edit its targeting override." xml:space="preserve">
+    <value>Wähle einen gespeicherten Charakter, um seine Zielwahl zu ändern.</value>
+  </data>
+  <data name="Custom targeting" xml:space="preserve">
+    <value>Eigene Zielwahl</value>
+  </data>
+  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Erfordert ausgeschaltete BossMod-KI und eine von FrenRider verwaltete kompatible Rotationsvorgabe.</value>
+  </data>
 </root>

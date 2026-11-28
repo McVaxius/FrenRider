@@ -139,6 +139,7 @@ public sealed class MagiaMiniWindow : Window, IDisposable
             using (UiText.Font(UiFontRole.Title)) UiGui.Text("Fren Rider");
         }
         UiGui.LcarsPanel("##FrenRiderMiniRunFrame", () => DrawRunControls(config));
+        UiGui.LcarsPanel("##FrenRiderMiniTargetFilter", DrawTargetFilter, 2);
         if (IsEurekaTerritory(plugin.ZoneService.TerritoryId))
             UiGui.LcarsPanel("##FrenRiderMiniMagiaFrame", DrawMagiaControls, 2);
         if (!FrenRiderPresentation.IsLcars) ImGui.Separator();
@@ -164,6 +165,46 @@ public sealed class MagiaMiniWindow : Window, IDisposable
         ContinueButton("Settings", 0);
         if (UiGui.Button("Raid Mode", display: UiText.T("Settings"))) plugin.RaidWindow.IsOpen = true;
         DrawFrenSelector(config);
+    }
+
+    private void DrawTargetFilter()
+    {
+        var manager = plugin.ConfigManager;
+        if (!Plugin.ClientState.IsLoggedIn || !manager.TryGetLocalActiveConfig(out var saved) || saved == null)
+        {
+            UiGui.SettingsSection("Automatic target filter");
+            UiGui.TextDisabled("No active saved character");
+            return;
+        }
+
+        var global = plugin.Configuration.AutomaticTargetFilter;
+        var effective = manager.GetEffectiveAutomaticTargetFilter(global);
+        var enabled = effective.Enabled;
+        var changed = UiGui.HeaderToggle("Automatic target filter", ref enabled);
+        if (changed)
+        {
+            if (saved.AutomaticTargetFilterMode == AutomaticTargetFilterMode.Inherit)
+                saved.AutomaticTargetFilter = global;
+            saved.AutomaticTargetFilterMode = enabled ? AutomaticTargetFilterMode.Custom : AutomaticTargetFilterMode.Off;
+            effective = manager.GetEffectiveAutomaticTargetFilter(global);
+        }
+
+        UiGui.TextDisabled(saved.AutomaticTargetFilterMode == AutomaticTargetFilterMode.Inherit
+            ? "Using global default" : "Using character override");
+        AutomaticTargetFilterUi.DrawAvailability(effective.Enabled, plugin.CombatService.AutomaticTargetFilterAvailable);
+        if (effective.Enabled)
+        {
+            var edited = AutomaticTargetFilterUi.DrawFields(effective);
+            if (edited != effective)
+            {
+                saved.AutomaticTargetFilter = edited;
+                saved.AutomaticTargetFilterMode = AutomaticTargetFilterMode.Custom;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            manager.SaveCurrentAccount();
     }
 
     private void DrawMagiaControls()
