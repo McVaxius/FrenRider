@@ -43,8 +43,8 @@ public partial class ConfigWindow : Window, IDisposable
     private string whitelistInput = "";
     private string clingExclusionSearch = "";
     private uint clingExclusionAreaToAdd;
-    private readonly List<(uint Id, string Name)> foodItems = new();
-    private bool foodItemsLoaded = false;
+    private string[]? mountNames;
+    private List<(uint Id, string Name)>? foodItems;
     private string companionWindowStatus = "";
     private bool selectChocoboTab;
 
@@ -124,7 +124,15 @@ public partial class ConfigWindow : Window, IDisposable
         observedActiveCharacterKey = configManager.ActiveCharacterKey;
     }
 
-    public void Dispose() { }
+    public override void OnClose() => ReleaseSelectionLists();
+
+    public void Dispose() => ReleaseSelectionLists();
+
+    internal void ReleaseSelectionLists()
+    {
+        mountNames = null;
+        foodItems = null;
+    }
 
     internal void OpenChocoboTesting()
     {
@@ -132,15 +140,42 @@ public partial class ConfigWindow : Window, IDisposable
         IsOpen = true;
     }
 
-    private void EnsureFoodItemsLoaded()
+    private static string[] LoadMountNames()
     {
-        if (foodItemsLoaded) return;
-        foodItemsLoaded = true;
+        try
+        {
+            var names = new List<string> { "Mount Roulette" };
+            var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Mount>();
+            if (sheet != null)
+            {
+                foreach (var row in sheet)
+                {
+                    var name = row.Singular.ToString();
+                    if (!string.IsNullOrWhiteSpace(name))
+                        names.Add(name);
+                }
+            }
+            names.Sort(1, names.Count - 1, StringComparer.OrdinalIgnoreCase);
+            Plugin.Log.Information($"Loaded {names.Count} mount names from game data");
+            return names.ToArray();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error($"Failed to load mount names: {ex.Message}");
+            return ["Mount Roulette", "Company Chocobo"];
+        }
+    }
+
+    private List<(uint Id, string Name)> GetFoodItems()
+    {
+        if (foodItems is not null) return foodItems;
+        var items = new List<(uint Id, string Name)>();
+        foodItems = items;
 
         try
         {
             var itemSheet = Plugin.DataManager.GetExcelSheet<Item>();
-            if (itemSheet == null) return;
+            if (itemSheet == null) return items;
 
             foreach (var item in itemSheet)
             {
@@ -150,15 +185,16 @@ public partial class ConfigWindow : Window, IDisposable
                 var name = item.Name.ToString();
                 if (string.IsNullOrWhiteSpace(name)) continue;
 
-                foodItems.Add((item.RowId, name));
+                items.Add((item.RowId, name));
             }
 
-            Plugin.Log.Information($"[ConfigWindow] Loaded {foodItems.Count} food items from Lumina");
+            Plugin.Log.Information($"[ConfigWindow] Loaded {items.Count} food items from Lumina");
         }
         catch (Exception ex)
         {
             Plugin.Log.Error($"[ConfigWindow] Failed to load food items: {ex.Message}");
         }
+        return items;
     }
 
     public override void PreDraw()
@@ -915,11 +951,11 @@ public partial class ConfigWindow : Window, IDisposable
                 {
 
 
-                    var mountNames = plugin.MountNames;
                     var currentMount = config.FoolFlier;
                     ImGui.SetNextItemWidth(300);
                     if (UiGui.BeginCombo("##MountSelect", string.IsNullOrEmpty(currentMount) ? "(none)" : currentMount))
                     {
+                        var names = mountNames ??= LoadMountNames();
                         // Search field - fixed at top
                         ImGui.SetNextItemWidth(-1);
                         UiGui.InputText("##MountSearch", ref mountSearch, 64);
@@ -927,16 +963,16 @@ public partial class ConfigWindow : Window, IDisposable
 
                         // Scrollable list area
                         ImGui.BeginChild("##MountList", new Vector2(0, 200), false);
-                        for (var i = 0; i < mountNames.Length; i++)
+                        for (var i = 0; i < names.Length; i++)
                         {
                             if (!string.IsNullOrEmpty(mountSearch) &&
-                                !mountNames[i].Contains(mountSearch, StringComparison.OrdinalIgnoreCase))
+                                !names[i].Contains(mountSearch, StringComparison.OrdinalIgnoreCase))
                                 continue;
 
-                            var isSelected = mountNames[i] == currentMount;
-                            if (UiGui.Selectable(mountNames[i], isSelected))
+                            var isSelected = names[i] == currentMount;
+                            if (UiGui.Selectable(names[i], isSelected))
                             {
-                                config.FoolFlier = mountNames[i];
+                                config.FoolFlier = names[i];
                                 SaveEditingAccount();
                                 mountSearch = "";
                             }
@@ -2523,14 +2559,13 @@ public partial class ConfigWindow : Window, IDisposable
 
     private void DrawFoodSection(CharacterConfig config)
     {
-        EnsureFoodItemsLoaded();
         BackfillLegacyFoodSelection(config);
 
         var foodId = config.FeedMeItemId;
         var foodName = config.FeedMeItem;
         using (UiGui.SettingRow("Food"))
         {
-            if (DrawItemSearchDropdown("Food", ref foodSearch, foodItems, ref foodId, ref foodName))
+            if (DrawFoodSearchDropdown("Food", ref foodSearch, ref foodId, ref foodName))
             {
                 config.FeedMeItemId = foodId;
                 config.FeedMeItem = foodName;
@@ -2590,7 +2625,7 @@ public partial class ConfigWindow : Window, IDisposable
         {
             if (!string.IsNullOrWhiteSpace(config.FeedMeItem)) return;
 
-            var selected = foodItems.FirstOrDefault(item => item.Id == (uint)config.FeedMeItemId);
+            var selected = GetFoodItems().FirstOrDefault(item => item.Id == (uint)config.FeedMeItemId);
             if (selected.Id == 0) return;
 
             config.FeedMeItem = selected.Name;
@@ -2601,7 +2636,7 @@ public partial class ConfigWindow : Window, IDisposable
 
         if (string.IsNullOrWhiteSpace(config.FeedMeItem)) return;
 
-        var match = foodItems.FirstOrDefault(item =>
+        var match = GetFoodItems().FirstOrDefault(item =>
             item.Name.Equals(config.FeedMeItem.Trim(), StringComparison.OrdinalIgnoreCase));
         if (match.Id == 0) return;
 
@@ -2611,7 +2646,7 @@ public partial class ConfigWindow : Window, IDisposable
         SaveEditingAccount();
     }
 
-    private static bool DrawItemSearchDropdown(string label, ref string search, List<(uint Id, string Name)> items, ref int selectedId, ref string selectedName)
+    private bool DrawFoodSearchDropdown(string label, ref string search, ref int selectedId, ref string selectedName)
     {
         var changed = false;
         var displayText = selectedId > 0 ? $"{selectedName} ({selectedId})" : UiText.F("Select {0}...", UiText.T(label));
@@ -2633,6 +2668,7 @@ public partial class ConfigWindow : Window, IDisposable
 
             if (!string.IsNullOrWhiteSpace(search) && search.Length >= 2)
             {
+                var items = GetFoodItems();
                 var searchLower = search.ToLowerInvariant();
                 var isNumeric = uint.TryParse(search, out _);
 

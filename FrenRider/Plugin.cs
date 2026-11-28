@@ -93,7 +93,6 @@ public sealed partial class Plugin : IDalamudPlugin
     internal PhoenixDownRecoveryService PhoenixDownRecoveryService { get; init; }
     public AutoDutyDetectionService AutoDutyDetectionService { get; init; }
     public bool ECommonsAvailable { get; private set; }
-    public string[] MountNames { get; private set; } = Array.Empty<string>();
 
     public readonly WindowSystem WindowSystem = new("FrenRider");
     private ConfigWindow ConfigWindow { get; init; }
@@ -362,9 +361,6 @@ public sealed partial class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.ResizeBuffers += ReleaseBackgroundGlassResources;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-
-        // Load mount names from game data
-        LoadMountNames();
 
         // DTR bar
         SetupDtrBar();
@@ -907,6 +903,7 @@ public sealed partial class Plugin : IDalamudPlugin
         uiFonts = null!;
         shapedText?.Dispose();
         shapedText = null!;
+        uiText?.ReleaseFontText();
         uiTheme = null!;
         languageOptions = null!;
     }
@@ -920,6 +917,7 @@ public sealed partial class Plugin : IDalamudPlugin
         if (backgroundImagePickerOpen) glassImagePicker.Draw();
         if (!WindowSystem.Windows.Any(window => window.IsOpen))
         {
+            ConfigWindow.ReleaseSelectionLists();
             if (uiFonts is not null) ReleaseWindowResources();
             return;
         }
@@ -2007,32 +2005,6 @@ public sealed partial class Plugin : IDalamudPlugin
                 UiText.T(CoppeliaPowerlevelLeaseService.StatusText), UiText.T(ExternalAutomationCleanupService.StatusText))
             : UiText.F("Fren Rider disabled - Click to toggle. Coppelia: {0}. Cleanup: {1}",
                 UiText.T(CoppeliaPowerlevelLeaseService.StatusText), UiText.T(ExternalAutomationCleanupService.StatusText))));
-    }
-
-    private void LoadMountNames()
-    {
-        try
-        {
-            var names = new List<string> { "Mount Roulette" };
-            var sheet = DataManager.GetExcelSheet<Lumina.Excel.Sheets.Mount>();
-            if (sheet != null)
-            {
-                foreach (var row in sheet)
-                {
-                    var name = row.Singular.ToString();
-                    if (!string.IsNullOrWhiteSpace(name))
-                        names.Add(name);
-                }
-            }
-            names.Sort(1, names.Count - 1, StringComparer.OrdinalIgnoreCase);
-            MountNames = names.ToArray();
-            Log.Information($"Loaded {MountNames.Length} mount names from game data");
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"Failed to load mount names: {ex.Message}");
-            MountNames = new[] { "Mount Roulette", "Company Chocobo" };
-        }
     }
 
     /// <summary>

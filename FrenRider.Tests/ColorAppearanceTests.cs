@@ -353,6 +353,32 @@ public sealed unsafe class ColorAppearanceTests
     }
 
     [Fact]
+    public void StatusTranslationsKeepFontCoverageDataUnloadedAndUsableAfterRelease()
+    {
+        const string key = "Waiting for duty";
+        using var localized = new UiText("fr", _ => new NoFont());
+        using var english = new UiText("en", _ => new NoFont());
+        var fontText = typeof(UiText).GetField("requiredText", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        using var scope = localized.Enter();
+        Assert.Equal(localized.Label(key), UiText.T(key));
+        Assert.NotEqual(english.Label(key), UiText.T(key));
+        Assert.Null(fontText.GetValue(localized));
+
+        var required = localized.RequiredText;
+        Assert.Contains(localized.Label(key), required);
+        Assert.Contains(english.Label(key), required);
+        Assert.Contains(localized.Culture.TextInfo.ToUpper(localized.Label(key)), required);
+        Assert.Same(required, localized.RequiredText);
+
+        localized.ReleaseFontText();
+        Assert.Equal(localized.Label(key), UiText.T(key));
+        Assert.Null(fontText.GetValue(localized));
+        Assert.Equal(required, localized.RequiredText);
+        Assert.NotSame(required, localized.RequiredText);
+    }
+
+    [Fact]
     public void EveryAdvertisedLocaleProvidesAllColourEditorLabels()
     {
         string[] keys = ["Auto", "Picker", "Default", "Background, controls and text follow your theme.", "Theme colour",

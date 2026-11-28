@@ -23,7 +23,8 @@ internal sealed class UiText : IDisposable
     internal CultureInfo Culture { get; }
     internal string Language { get; }
     private readonly Func<UiFontRole,IDisposable> pushFont;
-    internal string[] RequiredText { get; }
+    private string[]? requiredText;
+    internal string[] RequiredText => requiredText ??= BuildFontText();
     private readonly (Regex Pattern, string Key, int ArgumentCount)[] messageTemplates;
     internal UiText(string language, Func<UiFontRole,IDisposable> pushFont)
     {
@@ -32,12 +33,6 @@ internal sealed class UiText : IDisposable
         manager=new ResourceManager("FrenRider.Localization.Strings_"+Language.Replace('-','_'),typeof(UiText).Assembly);
         Resources=manager.GetResourceSet(CultureInfo.InvariantCulture,true,false) ?? throw new MissingManifestResourceException(Language);
         this.pushFont=pushFont;
-        var englishManager = new ResourceManager("FrenRider.Localization.Strings_en", typeof(UiText).Assembly);
-        var english = englishManager.GetResourceSet(CultureInfo.InvariantCulture, true, false)
-            ?? throw new MissingManifestResourceException("en");
-        RequiredText = Values(Resources).Concat(Values(english)).Concat(Languages.Where(l => l.Code != "hi").Select(l => l.Name))
-            .Append("⚠•—").SelectMany(value => new[] { value, Culture.TextInfo.ToUpper(value) }).Distinct().ToArray();
-        englishManager.ReleaseAllResources();
         // Service messages remain English in logs; only their UI copies are localized.
         var parameter = new Regex(@"\{(\d+)(?::([^}]+))?\}");
         messageTemplates = Resources.Cast<DictionaryEntry>().Select(entry => (string)entry.Key)
@@ -247,6 +242,31 @@ internal sealed class UiText : IDisposable
         public void Dispose() => current=previous;
     }
     internal static string Date(DateTimeOffset? date) => date?.ToLocalTime().ToString("g",Current.Culture) ?? T("Never");
+    private string[] BuildFontText()
+    {
+        var englishManager = Language == "en"
+            ? null
+            : new ResourceManager("FrenRider.Localization.Strings_en", typeof(UiText).Assembly);
+        try
+        {
+            var values = Values(Resources);
+            if (englishManager is not null)
+            {
+                var english = englishManager.GetResourceSet(CultureInfo.InvariantCulture, true, false)
+                    ?? throw new MissingManifestResourceException("en");
+                values = values.Concat(Values(english));
+            }
+            return values.Concat(Languages.Where(l => l.Code != "hi").Select(l => l.Name))
+                .Append("⚠•—").SelectMany(value => new[] { value, Culture.TextInfo.ToUpper(value) }).Distinct().ToArray();
+        }
+        finally
+        {
+            englishManager?.ReleaseAllResources();
+        }
+    }
+
+    internal void ReleaseFontText() => requiredText = null;
+
     internal ushort[] GlyphRanges()
     {
         var chars=RequiredText.SelectMany(t=>MaterialText.NativeGlyphText(t)).Where(c=>!char.IsControl(c))

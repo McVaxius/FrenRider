@@ -1,3 +1,8 @@
+2026-11-28 - 4.1.0.31 - On-demand Settings data
+
+- Load mount names when opening the mount picker. Load the food list for searches or to complete an older saved selection. Release both lists when Settings closes.
+- Release font coverage data when the last window closes while keeping status bar translations available.
+
 2026-11-28 - 4.1.0.30 - On-demand interface resources
 
 - Load window fonts and text shaping when the interface opens, then release them when it closes.
