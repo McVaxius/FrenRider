@@ -20,6 +20,9 @@ public static class SelectYesnoPromptClassifier
     private static readonly Regex ReturnToDestinationRegex = new(@"^Return\s+to\s+.+\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex ReturnHomeRegex = new(@"^Return\s+Home\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // Simplified Chinese Addon row 1800, with the destination substituted by the game.
+    private static readonly Regex ChineseTeleportOfferRegex = new("^要接受前往“[^”]+”的传送邀请吗？$", RegexOptions.Compiled);
+
     public static SelectYesnoPromptKind Classify(string prompt)
     {
         if (string.IsNullOrWhiteSpace(prompt))
@@ -61,7 +64,8 @@ public static class SelectYesnoPromptClassifier
         => text.Contains("Accept Teleport to", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Accept Teleport", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Would you like to teleport", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("Teleport to the", StringComparison.OrdinalIgnoreCase);
+            || text.Contains("Teleport to the", StringComparison.OrdinalIgnoreCase)
+            || ChineseTeleportOfferRegex.IsMatch(text);
 
     private static bool IsKnownMiscPrompt(string text)
         => text.Contains("Use the teleporter", StringComparison.OrdinalIgnoreCase)

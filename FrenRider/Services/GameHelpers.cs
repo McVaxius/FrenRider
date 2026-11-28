@@ -26,6 +26,12 @@ internal readonly record struct CompanionSnapshot(byte Rank, byte Stars, uint Cu
 /// </summary>
 public static class GameHelpers
 {
+    internal static unsafe bool TryJump()
+    {
+        var manager = ActionManager.Instance();
+        return manager != null && manager->UseAction(ActionType.GeneralAction, 2);
+    }
+
     internal static unsafe long GetInventoryGil()
     {
         var inventory = InventoryManager.Instance();

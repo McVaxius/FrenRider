@@ -1,3 +1,8 @@
+Upcoming
+
+- **Fixed follow jumps and mount takeoff on localized clients.** Fren Rider uses the game's Jump action directly.
+- **Fixed teleport offers on the Simplified Chinese client.** Automatic acceptance recognizes the party teleport prompt and respects the Teleport offers setting.
+
 2026-11-28 - 4.1.0.31 - On-demand Settings data
 
 - Load mount names when opening the mount picker. Load the food list for searches or to complete an older saved selection. Release both lists when Settings closes.

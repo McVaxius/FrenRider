@@ -655,10 +655,12 @@ public class FollowService
         if (lastStuckFollowJumpMs != 0 && now - lastStuckFollowJumpMs < StuckFollowJumpThrottleMs)
             return;
 
-        SendCommand("/gaction jump");
         lastStuckFollowJumpMs = now;
-        Plugin.Log.Information(
-            $"[FR][Pathing] Stuck follow jump sent after local movement stayed under {StuckFollowJumpMovementThreshold:F2}y for {StuckFollowJumpWindowMs / 1000}s; distance={distance:F1}y cling={clingDist:F1}y max={maxDist:F1}y local={FormatVector(position)} fren={FormatVector(fren.Position)}.");
+        if (GameHelpers.TryJump())
+        {
+            Plugin.Log.Information(
+                $"[FR][Pathing] Stuck follow jump sent after local movement stayed under {StuckFollowJumpMovementThreshold:F2}y for {StuckFollowJumpWindowMs / 1000}s; distance={distance:F1}y cling={clingDist:F1}y max={maxDist:F1}y local={FormatVector(position)} fren={FormatVector(fren.Position)}.");
+        }
         ResetStuckFollowJumpTracking(position, now);
     }
 
@@ -814,8 +816,10 @@ public class FollowService
         if (now - lastFlyingAdjustMs <= FlyingTakeoffJumpThrottleMs)
             return;
 
-        SendCommand("/gaction jump");
         lastFlyingAdjustMs = now;
+        if (!GameHelpers.TryJump())
+            return;
+
         flyingTakeoffPending = true;
         flyingTakeoffGroundNavHoldUntilMs = now + FlyingTakeoffGroundNavHoldMs;
 
@@ -827,7 +831,7 @@ public class FollowService
         }
 
         Plugin.Log.Information(
-            $"[FR][Pathing] Flying follow takeoff: sent /gaction jump; stoppedGroundVnav={stoppedGroundVnav}; holdGroundRepathMs={FlyingTakeoffGroundNavHoldMs}");
+            $"[FR][Pathing] Flying follow takeoff: activated Jump; stoppedGroundVnav={stoppedGroundVnav}; holdGroundRepathMs={FlyingTakeoffGroundNavHoldMs}");
     }
 
     private bool TryIssueImmediateFlytoAfterTakeoff(

@@ -205,6 +205,7 @@ public class AutoYesService : IDisposable
                 else if (matchedKey.StartsWith("teleport") || matchedKey.StartsWith("return"))
                 {
                     log.Debug($"[AutoYes] Skipping teleport offer (config disabled)");
+                    return;
                 }
                 
                 // Fallback: if no specific config, handle all non-party dialogs

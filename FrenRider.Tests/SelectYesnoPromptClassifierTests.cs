@@ -8,6 +8,7 @@ public sealed class SelectYesnoPromptClassifierTests
     [InlineData("Accept Teleport to Limsa Lominsa?")]
     [InlineData("Would you like to teleport to the nearest aetheryte?")]
     [InlineData("Teleport to the estate hall?")]
+    [InlineData("要接受前往“利姆萨·罗敏萨”的传送邀请吗？")]
     public void TeleportPromptsClassifyAsTeleport(string prompt)
     {
         Assert.Equal(SelectYesnoPromptKind.Teleport, SelectYesnoPromptClassifier.Classify(prompt));
@@ -53,9 +54,13 @@ public sealed class SelectYesnoPromptClassifierTests
         Assert.NotEqual(SelectYesnoPromptKind.DeathReturn, kind);
     }
 
-    [Fact]
-    public void UnknownPromptClassifiesAsUnknown()
+    [Theory]
+    [InlineData("Do the thing?")]
+    [InlineData("要返回出生点吗？")]
+    [InlineData("要使用传送装置吗？")]
+    [InlineData("要接受前往“”的传送邀请吗？")]
+    public void UnknownPromptClassifiesAsUnknown(string prompt)
     {
-        Assert.Equal(SelectYesnoPromptKind.Unknown, SelectYesnoPromptClassifier.Classify("Do the thing?"));
+        Assert.Equal(SelectYesnoPromptKind.Unknown, SelectYesnoPromptClassifier.Classify(prompt));
     }
 }
