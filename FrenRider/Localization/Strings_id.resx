@@ -3531,7 +3531,7 @@ Aktif: gunakan preset BossMod di bawah dengan penyedia rotasi apa pun. Preset kh
   <data name="Custom targeting" xml:space="preserve">
     <value>Target kustom</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Memerlukan AI BossMod nonaktif dan preset rotasi yang kompatibel serta dikelola FrenRider.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Memerlukan preset rotasi BossMod yang kompatibel dan dikelola oleh FrenRider.</value>
   </data>
 </root>

@@ -1,6 +1,7 @@
-Upcoming
+2026-11-30 - 4.1.0.32 - Automatic target filtering
 
-- **Added an optional automatic target filter.** Set global defaults and character overrides in Combat settings, and toggle the filter from the mini window. Supported automatic target picks respect the configured range and optional line-of-sight and FATE filters.
+- **Added optional automatic target filters in Combat settings.** Set a maximum range, require line of sight, or exclude FATE enemies. The filter is off by default. Set global defaults, override them per character, or toggle the filter from the mini window.
+- **Added support for compatible BossModReborn and GodMod rotations.** Filter new automatic picks in supported overworld and duty combat, including tank pulls in Sastasha. Existing targets and native duty mechanics retain priority.
 - **Fixed follow jumps and mount takeoff on localized clients.** Fren Rider uses the game's Jump action directly.
 - **Fixed teleport offers on the Simplified Chinese client.** Automatic acceptance recognizes the party teleport prompt and respects the Teleport offers setting.
 

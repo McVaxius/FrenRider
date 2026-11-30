@@ -3531,7 +3531,7 @@ Ativado: use as predefinições do BossMod abaixo com qualquer provedor de rota�
   <data name="Custom targeting" xml:space="preserve">
     <value>Seleção personalizada</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Requer a IA do BossMod desligada e uma predefinição de rotação compatível gerenciada pelo FrenRider.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Requer uma predefinição de rotação do BossMod compatível e gerenciada pelo FrenRider.</value>
   </data>
 </root>

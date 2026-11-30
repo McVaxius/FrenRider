@@ -7,7 +7,7 @@ internal static class AutomaticTargetFilterUi
     internal static void DrawAvailability(bool enabled, bool available)
     {
         if (enabled && !available)
-            UiGui.TextDisabled("Requires BossMod AI Off and a compatible rotation preset managed by FrenRider.");
+            UiGui.TextDisabled("Requires a compatible BossMod rotation preset managed by FrenRider.");
     }
 
     internal static AutomaticTargetFilterSettings DrawFields(AutomaticTargetFilterSettings settings)

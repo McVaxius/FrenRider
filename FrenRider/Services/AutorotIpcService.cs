@@ -247,6 +247,7 @@ public class AutorotIpcService : IDisposable
         {
             if (!TryReadTargetFilterProvider(provider, out var live, out var rotation)
                 || !HasOrdinaryTargetFilterContext(live, rotation, territoryId, contentId, playerId, job)
+                || LiveMember(live, "_hints") is not { } hints || !HasNoNativeValue(hints, "ForcedTarget")
                 || LiveMember(rotation, "Database") is not { } database
                 || LiveMember(database, "Presets") is not { } presets
                 || LiveMember(presets, "AllPresets") is not IEnumerable entries)
@@ -281,14 +282,14 @@ public class AutorotIpcService : IDisposable
         try
         {
             return TryReadTargetFilterProvider(provider, out var live, out var rotation)
-                && ApplyTargetFilterManualTargeting(live, rotation.GetType().Assembly, sendCommand);
+                && LiveMember(live, "_ai") is { } ai && HasNoNativeValue(ai, "Beh")
+                && ApplyTargetFilterManualTargeting(rotation.GetType().Assembly, sendCommand);
         }
         catch { return false; }
     }
 
-    private bool ApplyTargetFilterManualTargeting(object live, Assembly assembly, Func<string, bool> sendCommand)
-        => LiveMember(live, "_ai") is { } ai && HasNoNativeValue(ai, "Beh")
-            && ReadAiConfig(assembly) is { } config
+    private bool ApplyTargetFilterManualTargeting(Assembly assembly, Func<string, bool> sendCommand)
+        => ReadAiConfig(assembly) is { } config
             && (LiveMember(config, "ManualTarget") is true
                 || ownedSettings?.TargetFilterManualTargetChanged == false
                     && ApplyOwnedManualTargeting(true, sendCommand));
@@ -315,17 +316,47 @@ public class AutorotIpcService : IDisposable
         catch { return false; }
     }
 
-    internal bool CanPickAutomaticHardTarget(string provider, string name,
-        uint territoryId, uint contentId, ulong playerId, uint job, Func<string, bool> sendCommand)
+    internal bool TryApplyAutomaticTargetFilter(string provider, string name, uint territoryId, uint contentId,
+        ulong playerId, uint job, bool bossModAiEnabled, Func<string, bool> sendCommand, out bool nativeTargetPending)
     {
+        nativeTargetPending = true;
         try
         {
-            return TryReadTargetFilterProvider(provider, out var live, out var rotation)
-                && TryReadFilterOwnedPreset(rotation, out var preset)
-                && LiveMember(preset, "Name") as string == name
-                && HasOrdinaryTargetFilterContext(live, rotation, territoryId, contentId, playerId, job)
-                && IsTargetFilterPresetSafe(preset, rotation.GetType().Assembly, job)
-                && ApplyTargetFilterManualTargeting(live, rotation.GetType().Assembly, sendCommand);
+            if (!TryReadTargetFilterProvider(provider, out var live, out var rotation)
+                || LiveMember(live, "_ai") is not { } ai
+                || !BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(ai, "Beh", out var behavior)
+                || !HasOrdinaryTargetFilterContext(live, rotation, territoryId, contentId, playerId, job)
+                || LiveMember(live, "_hints") is not { } hints)
+                return false;
+
+            var assembly = rotation.GetType().Assembly;
+            object preset;
+            if (bossModAiEnabled)
+            {
+                // Native AI can clear the runtime preset while no target is selected.
+                // The AI behavior still holds its selected preset in that state.
+                if (ownedSettings?.OwnsEnabledAiPreset(name) != true || behavior is null
+                    || LiveMember(behavior, "AIPreset") is not { } selected
+                    || !ReferenceEquals(selected, LiveMember(ai, "AiPreset"))
+                    || !BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(rotation, "Preset", out var runtime)
+                    || runtime is not null && !ReferenceEquals(runtime, selected)
+                    || ReadAiConfig(assembly) is not { } config || LiveMember(config, "ForbidActions") is not false)
+                    return false;
+                preset = selected;
+            }
+            else if (behavior is not null || !TryReadFilterOwnedPreset(rotation, out preset))
+            {
+                return false;
+            }
+
+            if (LiveMember(preset, "Name") as string != name || !IsTargetFilterPresetSafe(preset, assembly, job)
+                || !ApplyTargetFilterManualTargeting(assembly, sendCommand))
+                return false;
+
+            // Keep native acquisition paused through a pending mechanic or tank protection
+            // target. FrenRider leaves that target and native interactions alone.
+            nativeTargetPending = !HasNoNativeValue(hints, "ForcedTarget") || !HasNoNativeValue(hints, "InteractWithTarget");
+            return true;
         }
         catch { return false; }
     }
@@ -401,9 +432,16 @@ public class AutorotIpcService : IDisposable
             && LiveMember(rotation, "Player") is { } actor && LiveMember(actor, "Class") is Enum nativeJob
             && Convert.ToUInt32(nativeJob) == job
             && LiveMember(live, "_bossmod") is { } boss && HasNoNativeValue(boss, "ActiveModule")
-            && LiveMember(live, "_zonemod") is { } area && HasNoNativeValue(area, "ActiveModule")
-            && LiveMember(live, "_hints") is { } hints && HasNoNativeValue(hints, "ForcedTarget")
+            && LiveMember(live, "_zonemod") is { } area
+            && BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(area, "ActiveModule", out var zoneModule)
+            && IsTargetFilterZoneCompatible(zoneModule?.GetType().FullName, territoryId, contentId)
             && HasNoNativeValue(rotation, "Planner");
+
+    // Sastasha's native and radar variants report coral switch hints and telegraphs.
+    internal static bool IsTargetFilterZoneCompatible(string? zoneType, uint territoryId, uint contentId)
+        => zoneType is null || territoryId == 1036 && contentId == 4 && zoneType is
+            "BossMod.RealmReborn.Dungeon.D01Sastasha.D01Sastasha"
+            or "BMRVariantModulePack.Modules.RealmReborn.Dungeons.Sastasha.SastashaCastRadar";
 
     private static bool HasNoNativeValue(object value, string member)
         => BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(value, member, out var result) && result is null;
@@ -422,20 +460,22 @@ public class AutorotIpcService : IDisposable
             if ((mask & (1UL << (int)job)) == 0)
                 continue;
             if (LiveMember(module, "Type") is not Type type || type.Assembly != nativeAssembly
-                || !IsTargetNeutralModule(type.FullName))
+                || !IsTargetFilterCompatibleModule(type.FullName))
                 return false;
             hasSupportedModule = true;
         }
         return hasSupportedModule;
     }
 
-    internal static bool IsTargetNeutralModule(string? typeName) => typeName is
+    // TankAI only forces a melee-range target when protecting a party member.
+    internal static bool IsTargetFilterCompatibleModule(string? typeName) => typeName is
         "BossMod.Autorotation.xan.BLM" or "BossMod.Autorotation.xan.SMN" or "BossMod.Autorotation.xan.PCT"
         or "BossMod.Autorotation.xan.RDM" or "BossMod.Autorotation.xan.AST" or "BossMod.Autorotation.xan.SGE"
         or "BossMod.Autorotation.xan.WHM" or "BossMod.Autorotation.xan.SCH" or "BossMod.Autorotation.xan.DRG"
         or "BossMod.Autorotation.xan.MNK" or "BossMod.Autorotation.xan.NIN" or "BossMod.Autorotation.xan.RPR"
         or "BossMod.Autorotation.xan.SAM" or "BossMod.Autorotation.xan.VPR" or "BossMod.Autorotation.xan.DNC"
         or "BossMod.Autorotation.xan.MCH" or "BossMod.Autorotation.xan.DRK" or "BossMod.Autorotation.xan.GNB"
+        or "BossMod.Autorotation.akechi.AkechiPLD" or "BossMod.Autorotation.xan.TankAI"
         or "BossMod.Autorotation.xan.HealerAI" or "BossMod.Autorotation.xan.MeleeAI" or "BossMod.Autorotation.xan.RangedAI"
         or "BossMod.Autorotation.xan.Caster" or "BossMod.Autorotation.xan.PhantomAI" or "BossMod.Autorotation.xan.BozjaAI"
         or "BossMod.Autorotation.VeynWAR" or "BossMod.Autorotation.VeynBRD" or "BossMod.Autorotation.MiscAI.NormalMovement"
@@ -2136,6 +2176,7 @@ internal sealed class BossModSettingsOwnership(string provider, BossModSettingsS
         => OwnedManualTarget is { } owned && current == owned ? Original.ManualTarget : null;
     internal bool CanChangeAi(BossModSettingsSnapshot current)
         => current.AiEnabled is not null && current.AiEnabled == (ownedAiEnabled ?? Original.AiEnabled);
+    internal bool OwnsEnabledAiPreset(string name) => ownedAiEnabled == true && OwnedStoredSelector == name;
     internal void OwnRuntime(BossModRuntimePresetState state) => OwnedRuntime = state;
     internal void OwnStoredSelector(string? selector) => OwnedStoredSelector = selector;
     internal void OwnDistance(double distance) => OwnedDistance = distance;

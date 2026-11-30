@@ -3426,7 +3426,7 @@ Activé : utilisez les préréglages BossMod ci-dessous avec tout fournisseur de
   <data name="Custom targeting" xml:space="preserve">
     <value>Ciblage personnalisé</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Nécessite de désactiver l’IA de BossMod et d’utiliser une rotation prédéfinie compatible gérée par FrenRider.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Nécessite une rotation prédéfinie BossMod compatible gérée par FrenRider.</value>
   </data>
 </root>

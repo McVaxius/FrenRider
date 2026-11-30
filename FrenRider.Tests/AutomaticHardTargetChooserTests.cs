@@ -16,7 +16,8 @@ public sealed class AutomaticHardTargetChooserTests
     [InlineData(true, 1, "BMR", ZoneType.Overworld, false, true)]
     [InlineData(true, 1, "GodMod", ZoneType.Duty, true, true)]
     [InlineData(false, 1, "BMR", ZoneType.Overworld, false, false)]
-    [InlineData(true, 0, "BMR", ZoneType.Overworld, false, false)]
+    [InlineData(true, 0, "BMR", ZoneType.Overworld, false, true)]
+    [InlineData(true, 0, "BMR", ZoneType.Duty, true, true)]
     [InlineData(true, 2, "GodMod", ZoneType.Duty, true, false)]
     [InlineData(true, 1, "VBM", ZoneType.Duty, true, false)]
     [InlineData(true, 1, "Unknown", ZoneType.Overworld, false, false)]
@@ -25,9 +26,24 @@ public sealed class AutomaticHardTargetChooserTests
     [InlineData(true, 1, "GodMod", ZoneType.DeepDungeon, true, false)]
     [InlineData(true, 1, "GodMod", ZoneType.Foray, false, false)]
     [InlineData(true, 1, "BMR", ZoneType.Town, false, false)]
-    public void AdmissionRequiresOptInAiOffSupportedProviderAndOrdinaryZone(
+    public void AdmissionRequiresOptInSupportedAiModeProviderAndOrdinaryZone(
         bool enabled, int aiMode, string provider, ZoneType zone, bool inDuty, bool allowed)
         => Assert.Equal(allowed, CombatService.CanUseAutomaticTargetFilter(enabled, aiMode, provider, zone, inDuty));
+
+    [Fact]
+    public void ActiveAiPresetRequiresFrenRiderToHaveEnabledAiAndSelectedThatPreset()
+    {
+        var before = new BossModSettingsSnapshot(new(false, []), true, "Preset", null, false);
+        var enabled = before with { AiEnabled = true };
+        var ownership = new BossModSettingsOwnership("BMR", before);
+        ownership.OwnStoredSelector("Preset");
+        Assert.False(ownership.OwnsEnabledAiPreset("Preset"));
+        ownership.ObserveAiCommand(before, enabled, enabled: true);
+        Assert.True(ownership.OwnsEnabledAiPreset("Preset"));
+        Assert.False(ownership.OwnsEnabledAiPreset("Other"));
+        ownership.ObserveAiCommand(enabled, before, enabled: false);
+        Assert.False(ownership.OwnsEnabledAiPreset("Preset"));
+    }
 
     [Theory]
     [InlineData("BossMod.Autorotation.xan.SCH", true)]
@@ -35,16 +51,28 @@ public sealed class AutomaticHardTargetChooserTests
     [InlineData("BossMod.Autorotation.MiscAI.NormalMovement", true)]
     [InlineData("BossMod.Autorotation.MiscAI.AutoTarget", false)]
     [InlineData("BossMod.Autorotation.MiscAI.PassiveAggressive", false)]
-    [InlineData("BossMod.Autorotation.xan.TankAI", false)]
-    [InlineData("BossMod.Autorotation.akechi.AkechiPLD", false)]
+    [InlineData("BossMod.Autorotation.xan.TankAI", true)]
+    [InlineData("BossMod.Autorotation.akechi.AkechiPLD", true)]
     [InlineData("External.Autorotation.SCH", false)]
     [InlineData(null, false)]
-    public void OnlyReviewedTargetNeutralModulesAreAdmitted(string? module, bool allowed)
-        => Assert.Equal(allowed, AutorotIpcService.IsTargetNeutralModule(module));
+    public void OnlyReviewedCombatModulesAreAdmitted(string? module, bool allowed)
+        => Assert.Equal(allowed, AutorotIpcService.IsTargetFilterCompatibleModule(module));
+
+    [Theory]
+    [InlineData(null, 1036, 4, true)]
+    [InlineData("BossMod.RealmReborn.Dungeon.D01Sastasha.D01Sastasha", 1036, 4, true)]
+    [InlineData("BMRVariantModulePack.Modules.RealmReborn.Dungeons.Sastasha.SastashaCastRadar", 1036, 4, true)]
+    [InlineData("BossMod.RealmReborn.Dungeon.D01Sastasha.D01Sastasha", 1036, 5, false)]
+    [InlineData("BossMod.RealmReborn.Dungeon.D01Sastasha.D01Sastasha", 157, 4, false)]
+    [InlineData("BossMod.QuestBattle.SomeQuest", 1036, 4, false)]
+    public void SastashaHintOwnersAreAdmittedOnlyInTheMatchingDuty(string? zone, uint territory, uint duty, bool allowed)
+        => Assert.Equal(allowed, AutorotIpcService.IsTargetFilterZoneCompatible(zone, territory, duty));
 
     [Theory]
     [InlineData(30f, 30f, true)]
     [InlineData(30.01f, 30f, false)]
+    [InlineData(70f, 10f, false)]
+    [InlineData(30f, 15f, false)]
     [InlineData(-1f, 30f, false)]
     [InlineData(float.NaN, 30f, false)]
     [InlineData(1f, float.PositiveInfinity, false)]

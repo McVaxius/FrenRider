@@ -3426,7 +3426,7 @@
   <data name="Custom targeting" xml:space="preserve">
     <value>Свои настройки</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Требуется отключить ИИ BossMod и использовать совместимый пресет ротации под управлением FrenRider.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Требуется совместимый пресет ротации BossMod под управлением FrenRider.</value>
   </data>
 </root>

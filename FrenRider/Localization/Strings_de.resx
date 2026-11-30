@@ -3426,7 +3426,7 @@ An: Die BossMod-Voreinstellungen unten mit jedem Rotationsanbieter verwenden. Ei
   <data name="Custom targeting" xml:space="preserve">
     <value>Eigene Zielwahl</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Erfordert ausgeschaltete BossMod-KI und eine von FrenRider verwaltete kompatible Rotationsvorgabe.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Erfordert eine kompatible BossMod-Rotationsvorgabe, die von FrenRider verwaltet wird.</value>
   </data>
 </root>

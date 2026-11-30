@@ -3426,7 +3426,7 @@
   <data name="Custom targeting" xml:space="preserve">
     <value>사용자 지정</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>BossMod AI를 끄고 FrenRider가 관리하는 호환 로테이션 프리셋을 사용해야 합니다.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>FrenRider가 관리하는 호환 BossMod 로테이션 프리셋이 필요합니다.</value>
   </data>
 </root>

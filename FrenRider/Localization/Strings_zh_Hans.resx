@@ -3426,7 +3426,7 @@
   <data name="Custom targeting" xml:space="preserve">
     <value>自定义目标设置</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>需要关闭 BossMod AI，并使用由 FrenRider 管理的兼容循环预设。</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>需要使用由 FrenRider 管理的兼容 BossMod 循环预设。</value>
   </data>
 </root>

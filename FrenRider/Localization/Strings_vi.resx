@@ -3531,7 +3531,7 @@ Bật: dùng các preset BossMod bên dưới với mọi nhà cung cấp rotati
   <data name="Custom targeting" xml:space="preserve">
     <value>Chọn mục tiêu tùy chỉnh</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Cần tắt AI BossMod và dùng cấu hình kỹ năng tương thích do FrenRider quản lý.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Cần cấu hình kỹ năng BossMod tương thích do FrenRider quản lý.</value>
   </data>
 </root>

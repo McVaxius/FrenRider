@@ -3525,7 +3525,7 @@ On: use the BossMod presets below with any rotation provider. A custom preset ma
   <data name="Custom targeting" xml:space="preserve">
     <value>Custom targeting</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>Requires BossMod AI Off and a compatible rotation preset managed by FrenRider.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>Requires a compatible BossMod rotation preset managed by FrenRider.</value>
   </data>
 </root>

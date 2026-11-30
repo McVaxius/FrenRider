@@ -3437,7 +3437,7 @@
   <data name="Custom targeting" xml:space="preserve">
     <value>कस्टम लक्ष्य सेटिंग</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>इसके लिए BossMod AI बंद होना चाहिए और FrenRider को संगत रोटेशन प्रीसेट प्रबंधित करना चाहिए।</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>इसके लिए FrenRider द्वारा प्रबंधित एक संगत BossMod रोटेशन प्रीसेट चाहिए।</value>
   </data>
 </root>

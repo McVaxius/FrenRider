@@ -433,16 +433,16 @@ public partial class CombatService
         var identity = AdsIntegrationService.ReadLiveDutyIdentity();
         var preset = GetBossModPresetForPlugin(config, provider);
         if (identity.TerritoryTypeId != zoneService.TerritoryId || inDuty != (identity.ContentFinderConditionId != 0)
-            || !plugin.AutorotIpcService.CanPickAutomaticHardTarget(provider, preset,
+            || !plugin.AutorotIpcService.TryApplyAutomaticTargetFilter(provider, preset,
                 identity.TerritoryTypeId, identity.ContentFinderConditionId, player.EntityId, player.ClassJob.RowId,
-                command => TrySendCommand(command)))
+                bossModAiEnabled: config.BossModAI == 0, command => TrySendCommand(command), out var nativeTargetPending))
         {
             plugin.AutorotIpcService.RestoreOwnedAutomaticTargeting(targetFilterOnly: true);
             return;
         }
 
         AutomaticTargetFilterAvailable = true;
-        if (Plugin.TargetManager.Target is not null)
+        if (nativeTargetPending || Plugin.TargetManager.Target is not null)
             return;
 
         var joinedFateId = zoneService.CurrentFateId;
@@ -453,7 +453,7 @@ public partial class CombatService
     }
 
     internal static bool CanUseAutomaticTargetFilter(bool enabled, int bossModAi, string provider, ZoneType zone, bool inDuty)
-        => enabled && bossModAi == 1 && AutorotIpcService.IsNativeBossModProvider(provider)
+        => enabled && bossModAi is 0 or 1 && AutorotIpcService.IsNativeBossModProvider(provider)
             && zone == (inDuty ? ZoneType.Duty : ZoneType.Overworld);
 
     private bool CanUseAutomaticTargetFilterContext(bool inDuty)
@@ -465,7 +465,7 @@ public partial class CombatService
     private bool? ApplyAutomaticTargetFilterPreset(CharacterConfig config, string provider, string preset, string reason)
     {
         var inDuty = IsInDuty();
-        if (!CanUseAutomaticTargetFilter(
+        if (config.BossModAI != 1 || !CanUseAutomaticTargetFilter(
                 plugin.ConfigManager.GetEffectiveAutomaticTargetFilter(plugin.Configuration.AutomaticTargetFilter).Enabled,
                 config.BossModAI, provider, zoneService.CurrentZone, inDuty)
             || !ShouldApplyPreset(preset) || !CanUseAutomaticTargetFilterContext(inDuty)

@@ -3531,7 +3531,7 @@ Açık: aşağıdaki BossMod ön ayarlarını herhangi bir rotasyon sağlayıcı
   <data name="Custom targeting" xml:space="preserve">
     <value>Özel hedefleme</value>
   </data>
-  <data name="Requires BossMod AI Off and a compatible rotation preset managed by FrenRider." xml:space="preserve">
-    <value>BossMod yapay zekâsı kapalı olmalı ve uyumlu rotasyon hazır ayarı FrenRider tarafından yönetilmelidir.</value>
+  <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
+    <value>FrenRider tarafından yönetilen uyumlu bir BossMod rotasyon hazır ayarı gerekir.</value>
   </data>
 </root>
