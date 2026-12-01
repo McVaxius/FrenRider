@@ -125,6 +125,7 @@ jobs:
           body: ${{ steps.notes.outputs.body }}
           draft: false
           prerelease: false
+          overwrite_files: false
           files: |
             artifact/latest.zip
             artifact/${{ env.INTERNAL_NAME }}.json

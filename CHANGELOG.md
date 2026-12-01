@@ -1,3 +1,7 @@
+2026-12-01 - 4.1.0.33 - Dalamud compatibility
+
+- **Updated Dalamud compatibility.** Rebuilt for Dalamud 15.0.4.2.
+
 2026-11-30 - 4.1.0.32 - Automatic target filtering
 
 - **Added optional automatic target filters in Combat settings.** Set a maximum range, require line of sight, or exclude FATE enemies. The filter is off by default. Set global defaults, override them per character, or toggle the filter from the mini window.
