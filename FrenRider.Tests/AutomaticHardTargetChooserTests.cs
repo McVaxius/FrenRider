@@ -45,6 +45,41 @@ public sealed class AutomaticHardTargetChooserTests
         Assert.False(ownership.OwnsEnabledAiPreset("Preset"));
     }
 
+    [Fact]
+    public void EngagementScopeRestoresTheCapturedSettingAndPreservesAnExternalEdit()
+    {
+        var gmc = new CompanionAggroConfig { EngageMode = EngageMode.AllAttackable };
+        var ownership = new BossModSettingsOwnership("BMR", BossModSettingsSnapshot.Unavailable);
+        ownership.ApplyTargetFilterEngagement(gmc, nameof(CompanionAggroConfig.EngageMode));
+        Assert.Equal(EngageMode.Engaged, gmc.EngageMode);
+        Assert.True(ownership.RestoreTargetFilterEngagement());
+        Assert.Equal(EngageMode.AllAttackable, gmc.EngageMode);
+
+        var godMod = new NativeAggroConfig { Engage = EngageMode.AllAttackable };
+        ownership = new BossModSettingsOwnership("GodMod", BossModSettingsSnapshot.Unavailable);
+        ownership.ApplyTargetFilterEngagement(godMod, nameof(NativeAggroConfig.Engage));
+        Assert.Equal(EngageMode.Engaged, godMod.Engage);
+        Assert.True(ownership.RestoreTargetFilterEngagement());
+        Assert.Equal(EngageMode.AllAttackable, godMod.Engage);
+
+        ownership.ApplyTargetFilterEngagement(godMod, nameof(NativeAggroConfig.Engage));
+        godMod.Engage = EngageMode.Auto;
+        Assert.True(ownership.RestoreTargetFilterEngagement());
+        Assert.Equal(EngageMode.Auto, godMod.Engage);
+    }
+
+    private enum EngageMode { Auto, AllAttackable, Engaged }
+
+    private sealed class CompanionAggroConfig
+    {
+        public EngageMode EngageMode { get; set; }
+    }
+
+    private sealed class NativeAggroConfig
+    {
+        public EngageMode Engage;
+    }
+
     [Theory]
     [InlineData("BossMod.Autorotation.xan.SCH", true)]
     [InlineData("BossMod.Autorotation.xan.HealerAI", true)]

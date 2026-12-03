@@ -1,3 +1,7 @@
+2026-12-03 - 4.1.0.34 - Automatic target engagement
+
+- **Updated automatic target filtering.** FrenRider uses **Engaged** targeting in GMC or GodMod while the filter is active, then restores the previous setting when the filter releases control.
+
 2026-12-01 - 4.1.0.33 - Dalamud compatibility
 
 - **Updated Dalamud compatibility.** Rebuilt for Dalamud 15.0.4.2.

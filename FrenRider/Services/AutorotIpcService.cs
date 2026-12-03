@@ -353,12 +353,61 @@ public class AutorotIpcService : IDisposable
                 || !ApplyTargetFilterManualTargeting(assembly, sendCommand))
                 return false;
 
+            ApplyTargetFilterEngagement(assembly);
+
             // Keep native acquisition paused through a pending mechanic or tank protection
             // target. FrenRider leaves that target and native interactions alone.
             nativeTargetPending = !HasNoNativeValue(hints, "ForcedTarget") || !HasNoNativeValue(hints, "InteractWithTarget");
             return true;
         }
         catch { return false; }
+    }
+
+    private void ApplyTargetFilterEngagement(Assembly nativeAssembly)
+    {
+        if (ownedSettings is not { TargetFilterEngagementChecked: false } ownership)
+            return;
+        ownership.TargetFilterEngagementChecked = true;
+
+        object? config;
+        string member;
+        try
+        {
+            if (nativeAssembly.GetType("BossMod.AI.AggroPolicy") is not null)
+            {
+                config = ReadAiConfig(nativeAssembly, "BossMod.AI.AggroConfig");
+                member = "Engage";
+            }
+            else
+            {
+                var exposed = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(
+                    pluginInterface.InstalledPlugins, "BMRVariantLoader");
+                var gmc = exposed is not null
+                    ? BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(exposed, out _, out _)
+                    : null;
+                if (gmc?.GetType().FullName != "BMRVariantLoader.Plugin")
+                    return;
+                config = LiveMember(gmc, "_configuration");
+                if (config?.GetType().FullName != "BMRVariantLoader.Configuration"
+                    || config.GetType().Assembly != gmc.GetType().Assembly)
+                    return;
+                member = "EngageMode";
+            }
+
+            if (config is not null)
+                ownership.ApplyTargetFilterEngagement(config, member);
+        }
+        catch { }
+    }
+
+    private bool RestoreTargetFilterEngagement()
+    {
+        try { return ownedSettings?.RestoreTargetFilterEngagement() ?? true; }
+        catch (Exception ex)
+        {
+            LastStatus = $"BossMod engagement restoration failed: {ex.GetBaseException().Message}";
+            return false;
+        }
     }
 
     internal void ReleaseTargetFilterPresetIfNeeded(string provider, bool filterEnabled)
@@ -666,6 +715,7 @@ public class AutorotIpcService : IDisposable
             && (!ownedProvider!.TryGetTarget(out var captured) || !ReferenceEquals(captured, live)))
         {
             ResetOwnedDeathRecovery();
+            RestoreTargetFilterEngagement();
             LastStatus = "BossMod provider reloaded; the departed session cannot be restored into its replacement.";
             log.Warning($"[FrenRider] Owned BossMod settings cleanup was incomplete: {LastStatus}");
             ownedSettings = null;
@@ -972,8 +1022,9 @@ public class AutorotIpcService : IDisposable
 
     internal bool RestoreOwnedAutomaticTargeting(bool targetFilterOnly = false)
     {
+        var engagementRestored = RestoreTargetFilterEngagement();
         if (ownedSettings?.OwnedManualTarget is not { } owned || targetFilterOnly && !owned)
-            return true;
+            return engagementRestored;
         if (!TryReadOwnedBossModSettings(out var current, allowCleanup: cleanupStarted))
             return false;
         if (current.ManualTarget is null)
@@ -1000,7 +1051,7 @@ public class AutorotIpcService : IDisposable
             catch { LastStatus = "BossMod targeting restoration endpoint is unavailable."; return false; }
         }
         ownedSettings.ReleaseManualTarget();
-        return true;
+        return engagementRestored;
     }
 
     internal bool SendBossModAiCommand(string command, Func<string, bool> sendCommand,
@@ -1061,7 +1112,7 @@ public class AutorotIpcService : IDisposable
         cleanupRuntimeTarget = null;
         if (!cleanupStarted)
             return !cleanupFailed;
-        cleanupFailed = false;
+        cleanupFailed = !RestoreTargetFilterEngagement();
         if (!TryReadOwnedBossModSettings(out var current, allowCleanup: true))
         {
             cleanupFailed = true;
@@ -2160,7 +2211,52 @@ internal sealed class BossModSettingsOwnership(string provider, BossModSettingsS
     internal double? OwnedDistance { get; private set; }
     internal bool? OwnedManualTarget { get; private set; }
     internal bool TargetFilterManualTargetChanged { get; set; }
+    internal bool TargetFilterEngagementChecked { get; set; }
+    private (WeakReference<object> Config, string Member, string Original)? targetFilterEngagement;
     private bool? ownedAiEnabled;
+
+    internal void ApplyTargetFilterEngagement(object config, string member)
+    {
+        if (!BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(config, member, out var value)
+            || value is not Enum original || original.ToString() == "Engaged"
+            || !Enum.TryParse(original.GetType(), "Engaged", out var engaged))
+            return;
+
+        targetFilterEngagement = (new(config), member, original.ToString());
+        if (!WriteEngagement(config, member, (Enum)engaged!))
+            targetFilterEngagement = null;
+    }
+
+    internal bool RestoreTargetFilterEngagement()
+    {
+        if (targetFilterEngagement is { } change && change.Config.TryGetTarget(out var config))
+        {
+            if (!BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(config, change.Member, out var current))
+                return false;
+            if (current is Enum engaged && engaged.ToString() == "Engaged"
+                && (!Enum.TryParse(engaged.GetType(), change.Original, out var original)
+                    || !WriteEngagement(config, change.Member, (Enum)original!)))
+                return false;
+        }
+
+        targetFilterEngagement = null;
+        TargetFilterEngagementChecked = false;
+        return true;
+    }
+
+    private static bool WriteEngagement(object config, string member, Enum value)
+    {
+        var type = config.GetType();
+        if (type.GetProperty(member) is { CanWrite: true } property && property.PropertyType == value.GetType())
+            property.SetValue(config, value);
+        else if (type.GetField(member) is { IsInitOnly: false } field && field.FieldType == value.GetType())
+            field.SetValue(config, value);
+        else
+            return false;
+
+        return BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(config, member, out var current)
+            && Equals(current, value);
+    }
 
     internal bool CanChangeRuntime(BossModSettingsSnapshot current)
         => current.Runtime is not null
