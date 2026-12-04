@@ -1337,8 +1337,22 @@ public sealed partial class Plugin : IDalamudPlugin
     private string GetCleanupCharacterKey()
         => string.IsNullOrWhiteSpace(ConfigManager.ActiveCharacterKey) ? "inactive-character" : ConfigManager.ActiveCharacterKey;
 
+    private bool TrySetDtrVisibility(string args)
+    {
+        var command = args.Trim();
+        var show = command.Equals("dtron", StringComparison.OrdinalIgnoreCase);
+        if (!show && !command.Equals("dtroff", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        Configuration.DtrBarEnabled = show;
+        Configuration.Save();
+        UpdateDtrBar();
+        return true;
+    }
+
     private void OnCommand(string command, string args)
     {
+        if (TrySetDtrVisibility(args)) return;
         if (TryApplyWindowCommand(Configuration, args)) { Configuration.Save(); return; }
         MainWindow.Toggle();
     }
@@ -1531,6 +1545,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void OnAliasCommand(string command, string args)
     {
+        if (TrySetDtrVisibility(args)) return;
         if (TryApplyWindowCommand(Configuration, args)) { Configuration.Save(); return; }
         if (TryApplyActivationCommand(ConfigManager, args)) return;
         var arg = args.Trim().ToLowerInvariant();

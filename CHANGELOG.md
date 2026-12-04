@@ -1,3 +1,7 @@
+## 2026-12-04 - DTR commands (4.1.0.35)
+
+- **Added DTR commands.** Use `/fr dtron` or `/fr dtroff` to show or hide this plugin's server info bar entry.
+
 2026-12-03 - 4.1.0.34 - Automatic target engagement
 
 - **Updated automatic target filtering.** FrenRider uses **Engaged** targeting in GMC or GodMod while the filter is active, then restores the previous setting when the filter releases control.
