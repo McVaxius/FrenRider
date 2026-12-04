@@ -1,4 +1,6 @@
-## 2026-12-04 - DTR commands (4.1.0.35)
+2026-12-04 - 4.1.0.35 - DTR commands
+
+## Server info bar
 
 - **Added DTR commands.** Use `/fr dtron` or `/fr dtroff` to show or hide this plugin's server info bar entry.
 
