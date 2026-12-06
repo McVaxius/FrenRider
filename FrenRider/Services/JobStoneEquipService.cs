@@ -222,7 +222,8 @@ internal sealed class JobStoneEquipService
                 InventoryType.ArmorySoulCrystal,
                 (ushort)match.Value.Slot,
                 InventoryType.EquippedItems,
-                EquippedSoulCrystalSlot);
+                EquippedSoulCrystalSlot,
+                true);
             if (moveResult != 0)
             {
                 Plugin.Log.Debug($"[FrenRider][JobStone] Equip request for item {match.Value.ItemId} returned {moveResult}.");
@@ -265,6 +266,10 @@ internal sealed class JobStoneEquipService
                 return;
             if (!canWrite) { SuspendAutomatic(); return; }
             if (!CanChangeEquipmentNow())
+                return;
+
+            var currentJob = Plugin.PlayerState.ClassJob;
+            if (!currentJob.IsValid || currentJob.Value.ItemSoulCrystal.RowId != pending.ItemId)
                 return;
 
             var item = ReadInventorySlot(InventoryManager.Instance(), InventoryType.EquippedItems, EquippedSoulCrystalSlot);
