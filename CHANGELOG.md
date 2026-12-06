@@ -1,4 +1,4 @@
-## 2026-12-05 - 4.1.0.36 - Job stone equip
+2026-12-05 - 4.1.0.36 - Job stone equip
 
 - **Fixed automatic soul-crystal equip.** FrenRider confirms that the job is active before saving the gearset.
 
