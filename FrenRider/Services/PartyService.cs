@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
@@ -26,7 +25,6 @@ public class PartyService
     private const int MaxCallbackAttempts = 8;
     private const int CallbackRetryMs = 250;
 
-    private static readonly Regex InvitePromptRegex = new("Join (?<name>.+?)'?s party\\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public PartyService(Plugin plugin, IPluginLog log, IGameGui gameGui)
     {
@@ -173,7 +171,7 @@ public class PartyService
         if (string.IsNullOrEmpty(prompt))
             return;
 
-        var match = InvitePromptRegex.Match(prompt.Trim());
+        var match = SelectYesnoPromptClassifier.NamedPartyInviteRegex.Match(prompt.Trim());
         if (!match.Success)
         { waitForInviteDialogClear = false; return; }
         // An invite visible while automatic work was suspended is never replayed on duty entry.

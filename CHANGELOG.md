@@ -1,3 +1,7 @@
+2026-12-07 - 4.1.0.37 - CN party and recovery prompts
+
+- **Fixed CN party and recovery prompts.** FrenRider recognizes Raise, duty respawn and whitelisted party invites on the CN client.
+
 2026-12-05 - 4.1.0.36 - Job stone equip
 
 - **Fixed automatic soul-crystal equip.** FrenRider confirms that the job is active before saving the gearset.

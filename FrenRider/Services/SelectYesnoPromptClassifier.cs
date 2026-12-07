@@ -16,12 +16,16 @@ public enum SelectYesnoPromptKind
 public static class SelectYesnoPromptClassifier
 {
     private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
-    private static readonly Regex PartyInviteRegex = new(@"\bjoin\s+.+?'?s\s+party\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    internal static readonly Regex NamedPartyInviteRegex = new(@"\bjoin\s+(?<name>.+?)'?s\s+party\?|^确定要加入(?<name>.+?)的小队吗？$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex ReturnToDestinationRegex = new(@"^Return\s+to\s+.+\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex ReturnHomeRegex = new(@"^Return\s+Home\?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     // Simplified Chinese Addon row 1800, with the destination substituted by the game.
     private static readonly Regex ChineseTeleportOfferRegex = new("^要接受前往“[^”]+”的传送邀请吗？$", RegexOptions.Compiled);
+    // CN Addon rows 111, 113, 118 and 197. Match the full localized prompt.
+    private static readonly Regex ChineseDeathReturnRegex = new(@"^(?:陷入无法战斗状态。 要传送到返回点吗？ 当前返回点：.+|确定要回到“[^”]+”的开始地点吗？)$", RegexOptions.Compiled);
+    private static readonly Regex ChineseRebirthRegex = new(@"^接受.+发动的“完全复活”吗？$", RegexOptions.Compiled);
 
     public static SelectYesnoPromptKind Classify(string prompt)
     {
@@ -54,11 +58,12 @@ public static class SelectYesnoPromptClassifier
     private static bool IsPartyPrompt(string text)
         => text.Contains("Would you like to join the party", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Join the party", StringComparison.OrdinalIgnoreCase)
-            || PartyInviteRegex.IsMatch(text);
+            || NamedPartyInviteRegex.IsMatch(text);
 
     private static bool IsRaisePrompt(string text)
         => text.Contains("Would you like to be raised", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("Accept Raise", StringComparison.OrdinalIgnoreCase);
+            || text.Contains("Accept Raise", StringComparison.OrdinalIgnoreCase)
+            || text == "接受复活吗？" || ChineseRebirthRegex.IsMatch(text);
 
     private static bool IsTeleportPrompt(string text)
         => text.Contains("Accept Teleport to", StringComparison.OrdinalIgnoreCase)
@@ -77,6 +82,9 @@ public static class SelectYesnoPromptClassifier
 
     private static bool IsDeathReturnPrompt(string text)
     {
+        if (ChineseDeathReturnRegex.IsMatch(text))
+            return true;
+
         if (!text.Contains("Return", StringComparison.OrdinalIgnoreCase))
             return false;
 
