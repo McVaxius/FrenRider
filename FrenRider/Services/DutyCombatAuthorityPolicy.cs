@@ -16,7 +16,7 @@ internal sealed class DutyCombatAuthorityPolicy
 
     private bool questionableShutdownSent;
     private bool adsHandoffRecoveryPending;
-    private bool adsSoloCombatHeld;
+    private bool adsCombatHeld;
 
     public DutyCombatAuthorityDecision Update(DutyCombatAuthorityInput input)
     {
@@ -50,11 +50,11 @@ internal sealed class DutyCombatAuthorityPolicy
         var shouldForceCombatOff = false;
         var shouldBootstrapFrenRider = false;
 
-        if (input.AdsSoloCombatHeld)
+        if (input.AdsCombatHeld)
         {
             // A late catalog classification can put an already bootstrapped
             // rotation on hold. Re-arm it once, then leave it pending.
-            if (!adsSoloCombatHeld)
+            if (!adsCombatHeld)
             {
                 FrenRiderBootstrapComplete = false;
                 shouldForceCombatOff = true;
@@ -78,7 +78,7 @@ internal sealed class DutyCombatAuthorityPolicy
             shouldBootstrapFrenRider = true;
         }
 
-        adsSoloCombatHeld = input.AdsSoloCombatHeld;
+        adsCombatHeld = input.AdsCombatHeld;
 
         return new DutyCombatAuthorityDecision(
             previousAuthority,
@@ -97,7 +97,7 @@ internal sealed class DutyCombatAuthorityPolicy
         FrenRiderBootstrapComplete = false;
         questionableShutdownSent = false;
         adsHandoffRecoveryPending = false;
-        adsSoloCombatHeld = false;
+        adsCombatHeld = false;
 
         return new DutyCombatAuthorityDecision(
             previousAuthority,
@@ -147,7 +147,7 @@ internal readonly record struct DutyCombatAuthorityInput(
     bool AdsDutyHandoffActive,
     bool QuestionableRunningOrRecent,
     bool FrenRiderBootstrapAllowed,
-    bool AdsSoloCombatHeld = false);
+    bool AdsCombatHeld = false);
 
 internal readonly record struct DutyCombatAuthorityDecision(
     DutyCombatAuthority PreviousAuthority,

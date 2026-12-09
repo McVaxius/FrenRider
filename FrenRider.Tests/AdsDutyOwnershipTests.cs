@@ -1040,6 +1040,79 @@ public sealed class AdsDutyOwnershipTests
         }
     }
 
+    [Theory]
+    [InlineData("takeover")]
+    [InlineData("cancel")]
+    [InlineData("exit")]
+    [InlineData("rejected")]
+    [InlineData("unconfirmed")]
+    public void PresetRotationHoldDefersBootstrapOnlyUntilTheInitialHandoffEnds(string outcome)
+    {
+        const string status = """
+            {"inInstancedDuty":true,"hasCatalogMetadata":true,"duty":"Test Duty","territoryTypeId":1036,
+            "contentFinderConditionId":4,"dutyCategory":"FourMan","supportLevel":"ActiveSupported",
+            "clearanceStatus":"FourPlayerSyncCleared"}
+            """;
+        var epoch = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+        var now = epoch;
+        var optedIn = false;
+        var owned = false;
+        var requests = 0;
+        var config = new CharacterConfig
+        {
+            Enabled = true,
+            AdsDutyFamilySettingsMigrated = true,
+            AdsFourManEnabled = true,
+            AdsFourManMaturityThreshold = 3,
+            AdsFourManHandoffDelaySeconds = 2,
+        };
+        using var ipc = new AdsDutyIpcService(() => true, () => owned,
+            () => optedIn ? status.Replace("{", "{\"holdStartupRotation\":true,") : status,
+            () => { requests++; return outcome != "rejected"; }, () => now);
+        var ads = new AdsIntegrationService(ipc, () => config, () => { }, _ => false, _ => { }, _ => { });
+        var authority = new DutyCombatAuthorityPolicy();
+        DutyCombatAuthorityDecision Frame(double seconds, bool inDuty = true)
+        {
+            now = epoch.AddSeconds(seconds);
+            ads.Update(inDuty, inDuty ? (1036u, 4u) : (33u, 0u), ReadyConditions, now);
+            return authority.Update(new DutyCombatAuthorityInput(true, inDuty, false, AdsDutyCategory.FourMan,
+                ads.IsHandoffPending || ads.IsControllingDuty, false, true, ads.IsPresetCombatHeld));
+        }
+
+        Assert.True(Frame(0).ShouldBootstrapFrenRider);
+        Assert.False(ads.IsPresetCombatHeld); // Older ADS payloads are equivalent to OFF.
+        Frame(0.05, inDuty: false);
+        optedIn = true;
+        var startup = Frame(0.1);
+        Assert.True(ads.IsPresetCombatHeld); // Entry must refresh before the next regular IPC poll.
+        Assert.True(startup.ShouldForceCombatOff);
+        Assert.False(startup.ShouldBootstrapFrenRider);
+        Assert.False(Frame(1).ShouldForceCombatOff);
+        Assert.Equal(0, requests);
+
+        var inDuty = outcome != "exit";
+        if (outcome == "cancel")
+            config.AdsFourManEnabled = false;
+        if (outcome == "takeover")
+        {
+            Assert.False(Frame(2.2).ShouldBootstrapFrenRider);
+            Assert.Equal(1, requests);
+            owned = true;
+        }
+        if (outcome == "unconfirmed")
+        {
+            Assert.False(Frame(2.2).ShouldBootstrapFrenRider);
+            Assert.Equal(1, requests);
+        }
+        var ended = Frame(outcome == "unconfirmed" ? 7.3 : 3, inDuty);
+        Assert.False(ads.IsPresetCombatHeld);
+        Assert.Equal(inDuty, ended.ShouldBootstrapFrenRider);
+        if (outcome == "takeover")
+            owned = false;
+        Assert.False(Frame(8, inDuty).ShouldForceCombatOff);
+        Assert.False(ads.IsPresetCombatHeld);
+    }
+
     private static AdsHandoffReadinessConditions ReadyConditions => new(
         IsLoggedIn: true,
         HasLocalPlayer: true,

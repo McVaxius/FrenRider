@@ -15,6 +15,7 @@ public sealed record AdsCurrentDutySnapshot(
     DateTime CapturedAtUtc)
 {
     public bool InteractionVbmPauseActive { get; init; }
+    public bool HoldStartupRotation { get; init; }
 
     public bool MatchesIdentity(uint territoryTypeId, uint contentFinderConditionId)
         => TerritoryTypeId == territoryTypeId
@@ -93,6 +94,7 @@ public sealed record AdsCurrentDutySnapshot(
             }
 
             TryReadBoolean(root, "interactionVbmPauseActive", out var interactionVbmPauseActive);
+            TryReadBoolean(root, "holdStartupRotation", out var holdStartupRotation);
             snapshot = new AdsCurrentDutySnapshot(
                 dutyName,
                 territoryTypeId,
@@ -104,6 +106,7 @@ public sealed record AdsCurrentDutySnapshot(
                 capturedAtUtc)
             {
                 InteractionVbmPauseActive = interactionVbmPauseActive,
+                HoldStartupRotation = holdStartupRotation,
             };
             return true;
         }

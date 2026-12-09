@@ -31,6 +31,7 @@ public sealed class AdsIntegrationService
     private bool trackedInDuty;
     private bool runtimeOwnedLastUpdate;
     private bool ownershipReleasedForCurrentDuty;
+    private bool startupRotationHoldCanceled;
 
     internal AdsDutySession DutySession { get; } = new();
 
@@ -71,6 +72,8 @@ public sealed class AdsIntegrationService
     public string RuntimeOwnershipSource { get; private set; } = AdsDutyOwnershipSource.None.ToString();
     public bool ExitTakeoverActive => DutySession.ExitTakeoverActive;
     internal bool IsSoloCombatHeld => handoffState.IsCombatHeld;
+    internal bool IsPresetCombatHeld => IsHandoffPending && !DutySession.HadAdsControl
+        && !startupRotationHoldCanceled && adsDutyIpcService.CurrentDuty is { HoldStartupRotation: true };
     public bool ShouldPauseDutySystems
         => AdsIntegrationPolicy.ShouldPauseDutySystems(IsHandoffPending, IsControllingDuty, ExitTakeoverActive);
     public bool ShouldPauseExitSystem
@@ -157,6 +160,7 @@ public sealed class AdsIntegrationService
         trackedDutyContentFinderConditionId = 0;
         dutyEnteredUtc = DateTime.MinValue;
         ownershipReleasedForCurrentDuty = false;
+        startupRotationHoldCanceled = false;
         runtimeOwnedLastUpdate = false;
         IsControllingDuty = false;
         lastPraetoriumReadyWaitLogUtc = DateTime.MinValue;
@@ -196,19 +200,19 @@ public sealed class AdsIntegrationService
         var territoryTypeId = liveDutyIdentity.TerritoryTypeId;
         ObserveDutySession(inDuty, liveDutyIdentity, readinessConditions, now);
 
+        var dutyIdentityChanged = inDuty != trackedInDuty
+            || territoryTypeId != trackedDutyTerritoryId
+            || liveDutyIdentity.ContentFinderConditionId != trackedDutyContentFinderConditionId;
         var ownership = adsDutyIpcService.Refresh(
             inDuty,
             liveDutyIdentity.TerritoryTypeId,
             liveDutyIdentity.ContentFinderConditionId,
-            force: forceOwnershipRefresh);
+            force: forceOwnershipRefresh || inDuty && dutyIdentityChanged);
         AdsLoaded = ownership.AdsLoaded;
         RuntimeOwnershipReadable = ownership.StatusReadable;
         RuntimeOwnershipSource = ownership.Source.ToString();
 
-        if (inDuty != trackedInDuty
-            || territoryTypeId != trackedDutyTerritoryId
-            || liveDutyIdentity.ContentFinderConditionId != trackedDutyContentFinderConditionId
-            || !inDuty)
+        if (dutyIdentityChanged || !inDuty)
         {
             trackedInDuty = inDuty;
             trackedDutyTerritoryId = territoryTypeId;
@@ -320,6 +324,7 @@ public sealed class AdsIntegrationService
             && handoffRequestedAtUtc != DateTime.MinValue
             && !AdsIntegrationPolicy.IsHandoffConfirmationPending(handoffRequestedAtUtc, now))
         {
+            startupRotationHoldCanceled = true;
             handoffRequestedAtUtc = DateTime.MinValue;
             handoffState.ResetCountdown();
         }
@@ -437,6 +442,7 @@ public sealed class AdsIntegrationService
 
     private void BackoffFailedHandoff(DateTime now, AdsDutyReadiness readiness, string reason)
     {
+        startupRotationHoldCanceled = true;
         handoffRequestedAtUtc = DateTime.MinValue;
         nextHandoffAttemptUtc = now + AdsIntegrationPolicy.HandoffConfirmationTimeout;
         handoffState.ResetCountdown();

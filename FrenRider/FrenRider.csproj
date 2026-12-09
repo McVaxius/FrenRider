@@ -4,9 +4,9 @@
 
   <PropertyGroup>
 
-    <Version>4.1.0.37</Version>
-    <FileVersion>4.1.0.37</FileVersion>
-    <AssemblyVersion>4.1.0.37</AssemblyVersion>
+    <Version>4.1.0.38</Version>
+    <FileVersion>4.1.0.38</FileVersion>
+    <AssemblyVersion>4.1.0.38</AssemblyVersion>
 
     <PackageProjectUrl>https://github.com/McVaxius/FrenRider</PackageProjectUrl>
 

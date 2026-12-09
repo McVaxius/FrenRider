@@ -1,3 +1,7 @@
+2026-12-08 - 4.1.0.38 - Optional ADS startup rotation hold
+
+- **Added support for the ADS preset’s startup hold.** With ADS 2.1.0.1 or later, opted-in presets pause FrenRider’s BossMod rotation, including automatic healing, during the initial handoff. Manual actions remain available.
+
 2026-12-07 - 4.1.0.37 - CN party and recovery prompts
 
 - **Fixed CN party and recovery prompts.** FrenRider recognizes Raise, duty respawn and whitelisted party invites on the CN client.

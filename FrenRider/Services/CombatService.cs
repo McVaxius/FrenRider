@@ -38,6 +38,7 @@ public partial class CombatService
     private bool wasInDuty;
     private bool dutyOnlyRotationHeld;
     private string dutyOnlyHeldProvider = string.Empty;
+    private string? adsPausedRotationProvider;
     private long lastRotationToggleMs;
     private int lastActivePluginIdx = -1;
     private long pendingCombatSettingsRefreshMs;
@@ -76,7 +77,15 @@ public partial class CombatService
         => dutyCombatAuthorityPolicy.Authority == DutyCombatAuthority.QuestionableSolo;
     private bool ShouldSuppressFrenRiderCombatCommands
         => IsQuestionableSoloAuthorityActive || plugin.IsWaitingForDuty || plugin.AdsIntegrationService.IsSoloCombatHeld
+           || plugin.AdsIntegrationService.IsPresetCombatHeld && IsPresetBossModRotation(plugin.ConfigManager.GetActiveConfig())
            || plugin.CoppeliaPowerlevelLeaseService?.IsLeaseActive == true;
+
+    private bool IsAdsCombatHeld(CharacterConfig config)
+        => plugin.AdsIntegrationService.IsSoloCombatHeld
+           || plugin.AdsIntegrationService.IsPresetCombatHeld && IsPresetBossModRotation(config);
+
+    private bool IsPresetBossModRotation(CharacterConfig config)
+        => !IsRotationDisabled(config) && GetSelectedRotationPluginName(config) is "BMR" or "GodMod";
 
     public CombatService(
         Plugin plugin,
@@ -106,6 +115,7 @@ public partial class CombatService
 
         dutyOnlyRotationHeld = false;
         dutyOnlyHeldProvider = string.Empty;
+        adsPausedRotationProvider = null;
         mountedRotationSuppressed = false;
         mountedSuppressedPluginName = string.Empty;
         wrathAutoActive = false;
@@ -137,9 +147,9 @@ public partial class CombatService
         // if (decision.ShouldForceCombatOff)
         //     ForceDutyCombatOff("QuestionableSolo duty authority");
 
-        if (plugin.AdsIntegrationService.IsSoloCombatHeld)
+        if (IsAdsCombatHeld(config))
         {
-            HoldAdsSoloCombat(decision, Plugin.Condition[ConditionFlag.InCombat], inDuty);
+            HoldAdsCombat(config, decision, Plugin.Condition[ConditionFlag.InCombat], inDuty);
             return false;
         }
 
@@ -228,11 +238,26 @@ public partial class CombatService
         // if (authorityDecision.ShouldForceCombatOff)
         //     ForceDutyCombatOff("QuestionableSolo duty authority");
 
-        if (plugin.AdsIntegrationService.IsSoloCombatHeld)
+        if (IsAdsCombatHeld(config))
         {
             plugin.AutorotIpcService.ResetOwnedDeathRecovery();
-            HoldAdsSoloCombat(authorityDecision, inCombat, inDuty);
+            HoldAdsCombat(config, authorityDecision, inCombat, inDuty);
             return;
+        }
+
+        if (adsPausedRotationProvider is { } pausedProvider)
+        {
+            adsPausedRotationProvider = null;
+            if (pausedProvider == selectedProvider && !plugin.AutorotIpcService.CanResumeOwnedBossModAi())
+            {
+                // A newer preset or AI owner superseded our pause.
+                dutyCombatAuthorityPolicy.MarkFrenRiderBootstrapComplete();
+                lastObservedCombatSettings = CaptureCombatSettings(config);
+                StateDetail = plugin.AutorotIpcService.LastStatus;
+                wasInCombat = inCombat;
+                wasInDuty = inDuty;
+                return;
+            }
         }
 
         if (authorityDecision.Authority == DutyCombatAuthority.QuestionableSolo)
@@ -516,7 +541,7 @@ public partial class CombatService
             adsDutyHandoffActive,
             questionableRunningOrRecent,
             frenRiderBootstrapAllowed,
-            plugin.AdsIntegrationService.IsSoloCombatHeld));
+            IsAdsCombatHeld(config)));
 
         LogDutyAuthorityTransition(decision, dutyCategory, boundByDuty95);
         return decision;
@@ -582,10 +607,20 @@ public partial class CombatService
         ActivePreset = "";
     }
 
-    private void HoldAdsSoloCombat(DutyCombatAuthorityDecision decision, bool inCombat, bool inDuty)
+    private void HoldAdsCombat(CharacterConfig config, DutyCombatAuthorityDecision decision, bool inCombat, bool inDuty)
     {
         if (decision.ShouldForceCombatOff)
-            ForceDutyCombatOff("ADS solo handoff readiness hold");
+        {
+            if (plugin.AdsIntegrationService.IsSoloCombatHeld)
+                ForceDutyCombatOff("ADS solo handoff readiness hold");
+            else
+            {
+                var provider = GetSelectedRotationPluginName(config);
+                if (plugin.AutorotIpcService.TryPauseManagedBossModRotation(provider,
+                        command => TrySendCommand(command, allowWhileSuppressed: true)))
+                    adsPausedRotationProvider = provider;
+            }
+        }
 
         ResetCombatSettingsRefreshTracking();
         lastObservedCombatSettings = null;
@@ -1086,9 +1121,9 @@ public partial class CombatService
 
     public void ApplyPresetSelection(string reason)
     {
-        if (plugin.AdsIntegrationService.IsSoloCombatHeld)
-            return;
         var config = plugin.ConfigManager.GetActiveConfig();
+        if (IsAdsCombatHeld(config))
+            return;
         if (HoldQuestingVbm(config, GetSelectedRotationPluginName(config)))
             return;
         if (config.Enabled && IsCombatSetupHeld(IsInDuty()))
@@ -2079,7 +2114,7 @@ public partial class CombatService
     internal void ActivateAdsHyperFocusLease()
     {
         var config = plugin.ConfigManager.GetActiveConfig();
-        if (!plugin.IsFrenRiderEffectivelyEnabled || IsRotationDisabled(config) || plugin.AdsIntegrationService.IsSoloCombatHeld
+        if (!plugin.IsFrenRiderEffectivelyEnabled || IsRotationDisabled(config) || IsAdsCombatHeld(config)
             || !plugin.AdsHyperFocusLeaseService.IsLeaseActive
             || !plugin.AdsHyperFocusLeaseService.TryClaimCombatActivation())
             return;

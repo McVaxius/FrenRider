@@ -1372,6 +1372,10 @@ public class AutorotIpcService : IDisposable
     internal bool PauseOwnedVbm(Func<string, bool> sendCommand)
         => ownedIdentity.Provider == "VBM" && PauseOwnedBossMod(sendCommand);
 
+    internal bool TryPauseManagedBossModRotation(string provider, Func<string, bool> sendCommand)
+        => ownedIdentity.Provider == provider && ownedSettings?.OwnedRuntime is { ForceDisabled: false }
+            && PauseOwnedBossMod(sendCommand);
+
     internal bool PauseOwnedBossMod(Func<string, bool> sendCommand)
     {
         // No owned session means there is no native state for us to pause.
