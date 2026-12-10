@@ -529,6 +529,30 @@ public sealed class ExternalAutomationCleanupServiceTests
         Assert.Equal(new[] { "Original" }, native.Active);
     }
 
+    [Theory]
+    [InlineData("BMR", "BossModReborn")]
+    [InlineData("GodMod", "GodMod")]
+    public void CompanionSuiteRepairUsesTheSelectedBackend(string provider, string backend)
+    {
+        var native = new NativeBossModProvider(provider, "Original", internalName: backend);
+        var gmc = new NativeBossModProvider("BMR", "", internalName: "BMRVariantLoader");
+        using var service = native.CreateService();
+        Assert.True(service.EnsureCompanionSuite(provider));
+        Assert.Empty(native.Writes);
+
+        native.InstalledPluginsOverride = [native.Exposed, gmc.Exposed];
+        native.GmcReady = true;
+        Assert.True(service.EnsureCompanionSuite(provider));
+        Assert.Equal([AutorotIpcService.GmcSuiteEnsureChannel + " " + backend], native.Writes);
+
+        native.GmcReady = false;
+        Assert.False(service.EnsureCompanionSuite(provider));
+        Assert.Contains(backend, service.LastStatus);
+
+        native.UnavailableChannel = AutorotIpcService.GmcSuiteEnsureChannel;
+        Assert.True(service.EnsureCompanionSuite(provider));
+    }
+
     private static class DhogRegistry
     {
         public static readonly System.Collections.IDictionary Modules = new System.Collections.Hashtable();
@@ -2915,6 +2939,11 @@ public sealed class ExternalAutomationCleanupServiceTests
                 return null;
             }
             if (channel == AutorotIpcService.GmcSuiteReadyChannel) return GmcReady;
+            if (channel == AutorotIpcService.GmcSuiteEnsureChannel)
+            {
+                Writes.Add(channel + " " + values![0]);
+                return GmcReady;
+            }
             if (channel == "BossMod.Presets.GetForceDisabled")
             {
                 BeforePresetRead?.Invoke();

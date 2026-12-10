@@ -23,6 +23,7 @@ public class AutorotIpcService : IDisposable
     internal const string DaedalusIsEnabledChannel = "Daedalus.IsEnabled";
     internal const string DaedalusSetEnabledChannel = "Daedalus.SetEnabled";
     internal const string GmcSuiteReadyChannel = "BMRVariantLoader.Suite.IsReady.v1";
+    internal const string GmcSuiteEnsureChannel = "BMRVariantLoader.Suite.Ensure.v1";
 
     internal string? ReadAutomationProvider()
     {
@@ -652,6 +653,25 @@ public class AutorotIpcService : IDisposable
         }
         warnedMissingDhogHealers = false;
         return true;
+    }
+
+    internal bool EnsureCompanionSuite(string provider)
+    {
+        if (!IsNativeBossModProvider(provider) || !pluginInterface.InstalledPlugins.Any(plugin =>
+                plugin.IsLoaded && plugin.InternalName == "BMRVariantLoader"))
+            return true;
+        if (!TryGetLiveBossMod(provider, out _, out _, out var detail))
+        {
+            LastStatus = detail;
+            return false;
+        }
+
+        var backend = provider == "GodMod" ? "GodMod" : "BossModReborn";
+        if (TryBoolIpc(GmcSuiteEnsureChannel, backend) != false)
+            return true;
+
+        LastStatus = $"GMC could not restore the {backend} rotations and cooldown plans.";
+        return false;
     }
 
     private static string? RepairDhogHealerPreset(string name, string? existing, string bundled)

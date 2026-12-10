@@ -1,3 +1,7 @@
+2026-12-10 - 4.1.0.39 - Rotation and plan restoration
+
+- **Fixed missing GMC rotations and cooldown plans.** Before applying a preset, FrenRider asks GMC to restore its bundled suite on the selected BossModReborn or GodMod backend.
+
 2026-12-08 - 4.1.0.38 - Optional ADS startup rotation hold
 
 - **Added support for the ADS preset’s startup hold.** With ADS 2.1.0.1 or later, opted-in presets pause FrenRider’s BossMod rotation, including automatic healing, during the initial handoff. Manual actions remain available.
