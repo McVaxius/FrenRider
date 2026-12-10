@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Dalamud.Game.ClientState;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -551,6 +552,39 @@ public sealed class ExternalAutomationCleanupServiceTests
 
         native.UnavailableChannel = AutorotIpcService.GmcSuiteEnsureChannel;
         Assert.True(service.EnsureCompanionSuite(provider));
+    }
+
+    [Theory]
+    [InlineData("BMR", "BossModReborn")]
+    [InlineData("GodMod", "GodMod")]
+    public void CompanionSuiteRepairRunsOncePerDutyEntry(string provider, string backend)
+    {
+        var native = new NativeBossModProvider(provider, "Original", internalName: backend);
+        var gmc = new NativeBossModProvider("BMR", "", internalName: "BMRVariantLoader");
+        native.InstalledPluginsOverride = [native.Exposed, gmc.Exposed];
+        using var service = native.CreateService();
+        var plugin = (Plugin)RuntimeHelpers.GetUninitializedObject(typeof(Plugin));
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(Plugin).GetField("<AutorotIpcService>k__BackingField", flags)!.SetValue(plugin, service);
+        var onZoneInit = typeof(Plugin).GetMethod("OnZoneInit", flags)!;
+        void EnterZone(uint dutyId)
+        {
+            var args = RuntimeHelpers.GetUninitializedObject(typeof(ZoneInitEventArgs));
+            typeof(ZoneInitEventArgs).GetProperty(nameof(ZoneInitEventArgs.ContentFinderCondition))!
+                .SetValue(args, new Lumina.Excel.RowRef<Lumina.Excel.Sheets.ContentFinderCondition>(null, dutyId));
+            onZoneInit.Invoke(plugin, [args]);
+        }
+
+        var repair = AutorotIpcService.GmcSuiteEnsureChannel + " " + backend;
+        EnterZone(0);
+        Assert.Empty(native.Writes);
+        EnterZone(15);
+        EnterZone(15);
+        Assert.Equal([repair], native.Writes);
+        EnterZone(0);
+        EnterZone(15);
+        Assert.Equal([repair, repair], native.Writes);
+        Assert.Equal(["Original"], native.Active);
     }
 
     private static class DhogRegistry

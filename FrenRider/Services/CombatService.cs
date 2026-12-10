@@ -1815,8 +1815,7 @@ public partial class CombatService
             return false;
         if (config.Enabled)
             plugin.CaptureExternalAutomationSnapshot($"preset selection after {reason}");
-        var applied = plugin.AutorotIpcService.EnsureCompanionSuite(pluginName)
-            && (pluginName != "BMR" || config.ConfigureRotationPresetManually
+        var applied = (pluginName != "BMR" || config.ConfigureRotationPresetManually
             || plugin.AutorotIpcService.PrepareDhogHealerRotations(GetCurrentClassJobId() ?? 0, pluginName,
                 manualPreset: false, warning => plugin.ReportToChatAndLog(warning, isError: true)))
             && plugin.AutorotIpcService.ApplyBossModPreset(GetBossModPresetProvider(pluginName), presetName);

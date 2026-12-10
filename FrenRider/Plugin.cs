@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Dalamud.Game.ClientState;
 using Dalamud.Game.Command;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Gui.Dtr;
@@ -109,7 +110,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private bool wasEffectivelyEnabled;
     private bool dutyWaitSuspended;
     private bool startupCastingSettingsPending = true;
-    private int companionSuiteCheckPending = 1;
+    private uint currentZoneContentFinderConditionId;
 
     internal static bool IsAutomaticActivationAllowed(CharacterConfig? config)
         => config?.IsEnabledForDuty(IsBoundByDuty()) == true;
@@ -368,8 +369,8 @@ public sealed partial class Plugin : IDalamudPlugin
 
         // Login detection (deferred via framework update to avoid thread issues)
         ClientState.Login += OnLoginEvent;
+        ClientState.ZoneInit += OnZoneInit;
         ToastGui.ErrorToast += BossModActionTweaksService.OnErrorToast;
-        PluginInterface.ActivePluginsChanged += OnCompanionSuiteDependenciesChanged;
         Framework.Update += OnFrameworkUpdate;
         DutyState.DutyCompleted += OnDutyCompleted;
 
@@ -409,8 +410,8 @@ public sealed partial class Plugin : IDalamudPlugin
         MountService.ResetFateClingHold();
 
         Framework.Update -= OnFrameworkUpdate;
-        PluginInterface.ActivePluginsChanged -= OnCompanionSuiteDependenciesChanged;
         DutyState.DutyCompleted -= OnDutyCompleted;
+        ClientState.ZoneInit -= OnZoneInit;
         ClientState.Login -= OnLoginEvent;
 
         PluginInterface.UiBuilder.Draw -= DrawUi;
@@ -1683,10 +1684,15 @@ public sealed partial class Plugin : IDalamudPlugin
         }
     }
 
-    private void OnCompanionSuiteDependenciesChanged(IActivePluginsChangedEventArgs args)
+    private void OnZoneInit(ZoneInitEventArgs args)
     {
-        if (args.AffectedInternalNames.Any(name => name is "BMRVariantLoader" or "BossModReborn" or "GodMod" or "BossMod"))
-            System.Threading.Volatile.Write(ref companionSuiteCheckPending, 1);
+        var dutyId = args.ContentFinderCondition.RowId;
+        if (dutyId == currentZoneContentFinderConditionId)
+            return;
+
+        currentZoneContentFinderConditionId = dutyId;
+        if (dutyId != 0 && AutomationProvider is { } provider)
+            AutorotIpcService.EnsureCompanionSuite(provider);
     }
 
     private void OnFrameworkUpdate(IFramework fw)
@@ -1711,10 +1717,6 @@ public sealed partial class Plugin : IDalamudPlugin
 
         try
         {
-            if (System.Threading.Interlocked.Exchange(ref companionSuiteCheckPending, 0) != 0
-                && AutomationProvider is { } provider)
-                AutorotIpcService.EnsureCompanionSuite(provider);
-
             Measure("dtr", UpdateDtrBar);
             if (IsFrenRiderEffectivelyEnabled)
                 Measure("dad-questionable-settings", DadIPC.UpdateQuestionableDutySettings);
