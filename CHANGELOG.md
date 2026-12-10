@@ -1,3 +1,7 @@
+2026-12-10 - 4.1.0.40 - Startup check for GMC rotations and plans
+
+- **Updated GMC rotation and cooldown-plan recovery.** FrenRider now checks on plugin load and when the BossMod host or GMC loads, even while FrenRider automation is off.
+
 2026-12-10 - 4.1.0.39 - Rotation and plan restoration
 
 - **Fixed missing GMC rotations and cooldown plans.** Before applying a preset, FrenRider asks GMC to restore its bundled suite on the selected BossModReborn or GodMod backend.

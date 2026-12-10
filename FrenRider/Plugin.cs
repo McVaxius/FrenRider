@@ -109,6 +109,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private bool wasEffectivelyEnabled;
     private bool dutyWaitSuspended;
     private bool startupCastingSettingsPending = true;
+    private int companionSuiteCheckPending = 1;
 
     internal static bool IsAutomaticActivationAllowed(CharacterConfig? config)
         => config?.IsEnabledForDuty(IsBoundByDuty()) == true;
@@ -368,6 +369,7 @@ public sealed partial class Plugin : IDalamudPlugin
         // Login detection (deferred via framework update to avoid thread issues)
         ClientState.Login += OnLoginEvent;
         ToastGui.ErrorToast += BossModActionTweaksService.OnErrorToast;
+        PluginInterface.ActivePluginsChanged += OnCompanionSuiteDependenciesChanged;
         Framework.Update += OnFrameworkUpdate;
         DutyState.DutyCompleted += OnDutyCompleted;
 
@@ -407,6 +409,7 @@ public sealed partial class Plugin : IDalamudPlugin
         MountService.ResetFateClingHold();
 
         Framework.Update -= OnFrameworkUpdate;
+        PluginInterface.ActivePluginsChanged -= OnCompanionSuiteDependenciesChanged;
         DutyState.DutyCompleted -= OnDutyCompleted;
         ClientState.Login -= OnLoginEvent;
 
@@ -1680,6 +1683,12 @@ public sealed partial class Plugin : IDalamudPlugin
         }
     }
 
+    private void OnCompanionSuiteDependenciesChanged(IActivePluginsChangedEventArgs args)
+    {
+        if (args.AffectedInternalNames.Any(name => name is "BMRVariantLoader" or "BossModReborn" or "GodMod" or "BossMod"))
+            System.Threading.Volatile.Write(ref companionSuiteCheckPending, 1);
+    }
+
     private void OnFrameworkUpdate(IFramework fw)
     {
         var updateStopwatch = Stopwatch.StartNew();
@@ -1702,6 +1711,10 @@ public sealed partial class Plugin : IDalamudPlugin
 
         try
         {
+            if (System.Threading.Interlocked.Exchange(ref companionSuiteCheckPending, 0) != 0
+                && AutomationProvider is { } provider)
+                AutorotIpcService.EnsureCompanionSuite(provider);
+
             Measure("dtr", UpdateDtrBar);
             if (IsFrenRiderEffectivelyEnabled)
                 Measure("dad-questionable-settings", DadIPC.UpdateQuestionableDutySettings);
