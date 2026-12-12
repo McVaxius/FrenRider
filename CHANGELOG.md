@@ -1,3 +1,7 @@
+2026-12-12 - 4.1.0.41 - Dalamud compatibility
+
+- **Updated Dalamud compatibility.** Rebuilt for Dalamud 15.0.4.3.
+
 2026-12-10 - 4.1.0.40 - Duty-entry check for GMC rotations and plans
 
 - **Updated GMC rotation and cooldown-plan recovery.** FrenRider checks the suite once while entering each duty, even when FrenRider automation is off.
