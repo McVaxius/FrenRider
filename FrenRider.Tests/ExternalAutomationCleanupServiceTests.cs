@@ -910,6 +910,18 @@ public sealed class ExternalAutomationCleanupServiceTests
         Assert.Equal(new[] { preset }, native.Active);
     }
 
+    [Fact]
+    public void AutomaticBmrPresetConfirmsThePlannerHostsStoredSelector()
+    {
+        const string preset = "FRENRIDER - TANK";
+        var native = new NativeBossModProvider("BMR", "Original", usePlanner: true);
+        using var service = native.CreateService();
+
+        Assert.True(service.ApplyBossModPreset("BMR", preset), service.LastStatus);
+        Assert.Equal(preset, native.Selector);
+        Assert.Equal(new[] { preset }, native.Active);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -2628,10 +2640,12 @@ public sealed class ExternalAutomationCleanupServiceTests
             set => autorotationConfig.GetType().GetField("ClearPresetOnDeath")!.SetValue(autorotationConfig, value);
         }
 
+        private FieldInfo SelectorField => node.GetType().GetField("PresetName") ?? node.GetType().GetField("AIAutorotPresetName")!;
+
         internal string? Selector
         {
-            get => (string?)node.GetType().GetField("AIAutorotPresetName")!.GetValue(node);
-            set => node.GetType().GetField("AIAutorotPresetName")!.SetValue(node, value);
+            get => (string?)SelectorField.GetValue(node);
+            set => SelectorField.SetValue(node, value);
         }
         internal bool AiEnabled
         {
@@ -2700,12 +2714,14 @@ public sealed class ExternalAutomationCleanupServiceTests
         }
 
         internal NativeBossModProvider(string provider, string names, bool disabled = false, bool exposeStop = true,
-            string? internalName = null, bool exposeExactSelectorRestore = true, bool exposeDhogHealers = false)
+            string? internalName = null, bool exposeExactSelectorRestore = true, bool exposeDhogHealers = false, bool usePlanner = false)
         {
             Active = names.Length == 0 ? [] : names.Split('|').ToList();
             ForceDisabled = disabled;
             var module = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("FrenRiderNativeBossMod" + Guid.NewGuid().ToString("N")),
                 AssemblyBuilderAccess.Run).DefineDynamicModule("NativeProvider");
+            if (usePlanner)
+                module.DefineType("BossMod.Autorotation.PlanManager", TypeAttributes.Public).CreateType();
             if (exposeDhogHealers)
             {
                 var registry = module.DefineType("BossMod.Autorotation.RotationModuleRegistry", TypeAttributes.Public);
@@ -2734,7 +2750,7 @@ public sealed class ExternalAutomationCleanupServiceTests
             var nodeBuilder = module.DefineType("BossMod.AI.AIConfig", TypeAttributes.Public, configNodeType);
             nodeBuilder.DefineField("Enabled", typeof(bool), FieldAttributes.Public);
             nodeBuilder.DefineField("ManualTarget", typeof(bool), FieldAttributes.Public);
-            nodeBuilder.DefineField("AIAutorotPresetName", typeof(string), FieldAttributes.Public);
+            nodeBuilder.DefineField(usePlanner ? "PresetName" : "AIAutorotPresetName", typeof(string), FieldAttributes.Public);
             nodeBuilder.DefineField("FollowSlot", typeof(int), FieldAttributes.Public);
             nodeBuilder.DefineField("FollowTarget", typeof(bool), FieldAttributes.Public);
             nodeBuilder.DefineField("Modified", typeof(object), FieldAttributes.Public);

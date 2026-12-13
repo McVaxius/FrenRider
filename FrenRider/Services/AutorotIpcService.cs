@@ -145,8 +145,9 @@ public class AutorotIpcService : IDisposable
             return BossModPresetCatalog.Unavailable(provider, detail);
         try
         {
-            var rotationDatabase = ReadRotationDatabase(provider, instance!, assembly!);
-            var presets = rotationDatabase is null ? null : LiveMember(rotationDatabase, "Presets");
+            var presets = IsNativeBossModProvider(provider) ? LiveMember(instance!, "_presetDB") : null;
+            if (presets is null && ReadRotationDatabase(provider, instance!, assembly!) is { } rotationDatabase)
+                presets = LiveMember(rotationDatabase, "Presets");
             if (presets is null || LiveMember(presets, "AllPresets") is not IEnumerable visible
                 || LiveMember(presets, "DefaultPresets") is not IEnumerable defaults
                 || LiveMember(presets, "UserPresets") is not IEnumerable users)
@@ -798,10 +799,11 @@ public class AutorotIpcService : IDisposable
         }
         catch (Exception ex) { log.Debug($"BossMod runtime preset read unavailable: {ex.GetBaseException().Message}"); }
         var node = ReadAiConfig(assembly);
+        var selectorName = AiSelectorMember(assembly);
         var storedReadable = IsNativeBossModProvider(provider) && node is not null
-            && BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(node, "AIAutorotPresetName", out var value)
+            && BossModExternalAutomationSnapshotProvider.TryGetInstanceMember(node, selectorName, out var value)
             && value is null or string;
-        var stored = storedReadable ? LiveMember(node!, "AIAutorotPresetName") as string : null;
+        var stored = storedReadable ? LiveMember(node!, selectorName) as string : null;
         var aiEnabled = IsNativeBossModProvider(provider) ? BossModExternalAutomationSnapshotProvider.TryGetAiActive(assembly)
             : node is null ? null : LiveMember(node, "Enabled") as bool?;
         var manualTarget = IsNativeBossModProvider(provider) && node is not null
@@ -872,6 +874,9 @@ public class AutorotIpcService : IDisposable
             : catalog.Readable && !catalog.NativeNames.Any(string.IsNullOrWhiteSpace)
                 && (name is null || ReadOwnedEmptySelectorRestore() is not null);
 
+    private static string AiSelectorMember(Assembly assembly)
+        => assembly.GetType("BossMod.Autorotation.PlanManager") is not null ? "PresetName" : "AIAutorotPresetName";
+
     private (object Manager, object Config, FieldInfo Selector, MethodInfo SetPreset, object Modified, MethodInfo Notify)? ReadOwnedEmptySelectorRestore()
     {
         try
@@ -888,7 +893,7 @@ public class AutorotIpcService : IDisposable
             if (managerType is null || manager?.GetType() != managerType || config is null || presetType is null
                 || !ReferenceEquals(managerType.GetField("_config", statics)?.GetValue(null), config))
                 return null;
-            var selector = config.GetType().GetField("AIAutorotPresetName", instance);
+            var selector = config.GetType().GetField(AiSelectorMember(assembly), instance);
             var setPreset = managerType.GetMethod("SetAIPreset", instance, null, new[] { presetType }, null);
             var modified = LiveMember(config, "Modified");
             var notify = modified?.GetType().GetMethod("Fire", instance, null, Type.EmptyTypes, null);
