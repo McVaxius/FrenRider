@@ -1,3 +1,7 @@
+2026-12-13 - 4.1.0.42 - BossModReborn preset compatibility
+
+- **Fixed preset selection on BossModReborn 7.5.8.16.** FrenRider can list the available presets and confirm the selected preset through the new planner.
+
 2026-12-12 - 4.1.0.41 - Dalamud compatibility
 
 - **Updated Dalamud compatibility.** Rebuilt for Dalamud 15.0.4.3.
