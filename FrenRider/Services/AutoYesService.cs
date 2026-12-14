@@ -96,7 +96,7 @@ public class AutoYesService : IDisposable
 
         var now = DateTime.Now;
         var prompt = readPrompt();
-        if (SelectYesnoPromptClassifier.Classify(prompt ?? string.Empty) == SelectYesnoPromptKind.Raise)
+        if (SelectYesnoPromptClassifier.Classify(prompt ?? string.Empty, GameHelpers.NativePrompt) == SelectYesnoPromptKind.Raise)
         {
             RaiseOfferActive = true;
             if (plugin.RaidModeService is { IsEnabled: true, AcceptRez: false }) return;
@@ -185,6 +185,9 @@ public class AutoYesService : IDisposable
                 }
             }
             
+            if (matchedKey == null && string.Equals(dialogText.Trim(), GameHelpers.NativePrompt(102631), StringComparison.Ordinal))
+                matchedKey = "misc5";
+
             if (!string.IsNullOrEmpty(matchedKey))
             {
                 // Check if this is a party invite that should be handled by PartyService instead
@@ -241,7 +244,7 @@ public class AutoYesService : IDisposable
     }
 
     private bool IsTeleportOfferText(string dialogText)
-        => SelectYesnoPromptClassifier.Classify(dialogText) == SelectYesnoPromptKind.Teleport;
+        => SelectYesnoPromptClassifier.Classify(dialogText, GameHelpers.NativePrompt) == SelectYesnoPromptKind.Teleport;
 
     private bool TryExpandMinimizedTeleportOffer(CharacterConfig config, DateTime now)
     {
@@ -295,7 +298,7 @@ public class AutoYesService : IDisposable
         try
         {
             if (plugin?.RaidModeService is { IsEnabled: true } raid
-                && (!raid.AcceptRez || SelectYesnoPromptClassifier.Classify(dialogText) != SelectYesnoPromptKind.Raise))
+                && (!raid.AcceptRez || SelectYesnoPromptClassifier.Classify(dialogText, GameHelpers.NativePrompt) != SelectYesnoPromptKind.Raise))
                 return false;
             // Use the existing GameHelpers method
             if (!clickYes())

@@ -1,3 +1,7 @@
+2026-12-14 - 4.1.0.43 - Localized confirmations
+
+- **Fixed automatic responses on translated clients.** FrenRider recognizes localized party invitations, raises, teleport offers, death returns and the sealed-area confirmation, including on global clients using a Traditional Chinese text patch.
+
 2026-12-13 - 4.1.0.42 - BossModReborn preset compatibility
 
 - **Fixed preset selection on BossModReborn 7.5.8.16.** FrenRider can list the available presets and confirm the selected preset through the new planner.

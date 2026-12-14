@@ -171,13 +171,12 @@ public class PartyService
         if (string.IsNullOrEmpty(prompt))
             return;
 
-        var match = SelectYesnoPromptClassifier.NamedPartyInviteRegex.Match(prompt.Trim());
-        if (!match.Success)
+        var inviterRaw = SelectYesnoPromptClassifier.InviterName(prompt, GameHelpers.NativePrompt(120));
+        if (inviterRaw == null)
         { waitForInviteDialogClear = false; return; }
         // An invite visible while automatic work was suspended is never replayed on duty entry.
         if (waitForInviteDialogClear) return;
 
-        var inviterRaw = match.Groups["name"].Value;
         var normalizedInviter = NormalizeName(inviterRaw);
         if (string.IsNullOrEmpty(normalizedInviter))
             return;

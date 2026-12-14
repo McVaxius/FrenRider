@@ -26,6 +26,9 @@ internal readonly record struct CompanionSnapshot(byte Rank, byte Stars, uint Cu
 /// </summary>
 public static class GameHelpers
 {
+    internal static string? NativePrompt(uint row)
+        => Plugin.DataManager?.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRowOrDefault(row)?.Text.ToMacroString();
+
     internal static unsafe bool TryJump()
     {
         var manager = ActionManager.Instance();

@@ -27,26 +27,30 @@ public static class SelectYesnoPromptClassifier
     private static readonly Regex ChineseDeathReturnRegex = new(@"^(?:陷入无法战斗状态。 要传送到返回点吗？ 当前返回点：.+|确定要回到“[^”]+”的开始地点吗？)$", RegexOptions.Compiled);
     private static readonly Regex ChineseRebirthRegex = new(@"^接受.+发动的“完全复活”吗？$", RegexOptions.Compiled);
 
-    public static SelectYesnoPromptKind Classify(string prompt)
+    public static SelectYesnoPromptKind Classify(string prompt) => Classify(prompt, null);
+
+    internal static SelectYesnoPromptKind Classify(string prompt, Func<uint, string?>? nativePrompt)
     {
         if (string.IsNullOrWhiteSpace(prompt))
             return SelectYesnoPromptKind.Unknown;
 
         var text = Normalize(prompt);
 
-        if (IsPartyPrompt(text))
+        if (IsPartyPrompt(text) || MatchField(text, nativePrompt?.Invoke(120), out _))
             return SelectYesnoPromptKind.Party;
 
-        if (IsRaisePrompt(text))
+        if (IsRaisePrompt(text) || text == nativePrompt?.Invoke(112)
+            || MatchField(text, nativePrompt?.Invoke(113), out _) || MatchField(text, nativePrompt?.Invoke(3787), out _))
             return SelectYesnoPromptKind.Raise;
 
-        if (IsTeleportPrompt(text))
+        if (IsTeleportPrompt(text) || MatchField(text, nativePrompt?.Invoke(1800), out _))
             return SelectYesnoPromptKind.Teleport;
 
-        if (IsKnownMiscPrompt(text))
+        if (IsKnownMiscPrompt(text) || text == nativePrompt?.Invoke(102631))
             return SelectYesnoPromptKind.Misc;
 
-        if (IsDeathReturnPrompt(text))
+        if (IsDeathReturnPrompt(text) || MatchField(text, nativePrompt?.Invoke(111), out _)
+            || MatchField(text, nativePrompt?.Invoke(118), out _) || MatchField(text, nativePrompt?.Invoke(197), out _))
             return SelectYesnoPromptKind.DeathReturn;
 
         return SelectYesnoPromptKind.Unknown;
@@ -54,6 +58,38 @@ public static class SelectYesnoPromptClassifier
 
     private static string Normalize(string prompt)
         => WhitespaceRegex.Replace(prompt.Trim(), " ");
+
+    internal static string? InviterName(string prompt, string? nativePrompt)
+    {
+        var match = NamedPartyInviteRegex.Match(prompt.Trim());
+        return match.Success ? match.Groups["name"].Value
+            : MatchField(Normalize(prompt), nativePrompt, out var name) ? name : null;
+    }
+
+    private static bool MatchField(string text, string? macro, out string value)
+    {
+        value = "";
+        if (macro == null) return false;
+        // These Addon rows have one player or destination field. The localized
+        // text around it comes from the client, including community text patches.
+        var template = macro.Replace("<br>", " ", StringComparison.Ordinal);
+        var start = template.IndexOf('<');
+        var end = template.LastIndexOf('>');
+        if (start < 0 || end <= start) return false;
+        var depth = 0;
+        for (var index = start; index <= end; ++index)
+        {
+            if (template[index] == '<') ++depth;
+            else if (template[index] == '>' && --depth == 0 && index != end) return false;
+        }
+        if (depth != 0) return false;
+        var prefix = WhitespaceRegex.Replace(template[..start], " ").TrimStart();
+        var suffix = WhitespaceRegex.Replace(template[(end + 1)..], " ").TrimEnd();
+        if (prefix.Length + suffix.Length < 6 || text.Length <= prefix.Length + suffix.Length
+            || !text.StartsWith(prefix, StringComparison.Ordinal) || !text.EndsWith(suffix, StringComparison.Ordinal)) return false;
+        value = text[prefix.Length..^suffix.Length].Trim();
+        return value.Length != 0;
+    }
 
     private static bool IsPartyPrompt(string text)
         => text.Contains("Would you like to join the party", StringComparison.OrdinalIgnoreCase)

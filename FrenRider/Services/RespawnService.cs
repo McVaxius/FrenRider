@@ -518,7 +518,7 @@ public sealed class RespawnService
             return;
         if (GameHelpers.TryReadSelectYesnoPrompt(out var promptText))
         {
-            var promptKind = SelectYesnoPromptClassifier.Classify(promptText);
+            var promptKind = SelectYesnoPromptClassifier.Classify(promptText, GameHelpers.NativePrompt);
             switch (promptKind)
             {
                 case SelectYesnoPromptKind.Teleport:
@@ -682,6 +682,6 @@ public sealed class RespawnService
         if (!GameHelpers.TryReadSelectYesnoPrompt(out promptText))
             return null;
 
-        return SelectYesnoPromptClassifier.Classify(promptText);
+        return SelectYesnoPromptClassifier.Classify(promptText, GameHelpers.NativePrompt);
     }
 }

@@ -57,6 +57,21 @@ public sealed class SelectYesnoPromptClassifierTests
     }
 
     [Theory]
+    [InlineData(120u, "確定要加入<string(lstr1)>的小隊嗎？", "確定要加入Test Member的小隊嗎？", SelectYesnoPromptKind.Party)]
+    [InlineData(1800u, "要接受前往「<sheet(PlaceName,<sheet(Aetheryte,lnum1,8)>,0)>」的傳送邀請嗎？", "要接受前往「利姆薩‧羅敏薩」的傳送邀請嗎？", SelectYesnoPromptKind.Teleport)]
+    [InlineData(3787u, "要接受<string(lstr1)>的救助嗎？", "要接受Test Member的救助嗎？", SelectYesnoPromptKind.Raise)]
+    [InlineData(111u, "陷入無法戰鬥狀態。<br>要傳送到返回點嗎？<br>當前返回點：<sheet(PlaceName,<sheet(Aetheryte,lnum1,8)>,0)>", "陷入無法戰鬥狀態。 要傳送到返回點嗎？ 當前返回點：利姆薩‧羅敏薩", SelectYesnoPromptKind.DeathReturn)]
+    [InlineData(112u, "接受復活嗎？", "接受復活嗎？", SelectYesnoPromptKind.Raise)]
+    [InlineData(102631u, "確定要立刻強制傳送到封鎖空間嗎？", "確定要立刻強制傳送到封鎖空間嗎？", SelectYesnoPromptKind.Misc)]
+    public void NativeAddonRowsRecognizePatchedText(uint row, string template, string prompt, SelectYesnoPromptKind kind)
+    {
+        Assert.Equal(kind, SelectYesnoPromptClassifier.Classify(prompt, id => id == row ? template : null));
+        if (kind == SelectYesnoPromptKind.Party)
+            Assert.Equal("Test Member", SelectYesnoPromptClassifier.InviterName(prompt, template));
+        Assert.Equal(SelectYesnoPromptKind.Unknown, SelectYesnoPromptClassifier.Classify("其他確認？", id => id == row ? template : null));
+    }
+
+    [Theory]
     [InlineData("Return to the levemete?")]
     public void LeveReturnsDoNotClassifyAsDeathReturn(string prompt)
     {
