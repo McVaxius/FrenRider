@@ -11,6 +11,41 @@ namespace FrenRider.Tests;
 [Collection("Activation mode static services")]
 public sealed class AdsDutyExitLifecycleTests
 {
+    [Fact]
+    public void TimedNativeExitRemainsEligibleAfterTheAttemptEnds()
+    {
+        var now = new DateTime(2026, 12, 17, 15, 0, 0, DateTimeKind.Utc);
+        var session = new AdsDutySession();
+        session.Start(330, now.AddSeconds(-60));
+        session.Complete(330, now.AddSeconds(-30));
+        var config = new CharacterConfig { Enabled = true, ExitAfterDutyEnds = true, ExitAfterDutySeconds = 5 };
+        var attempts = 0;
+        bool Run(DateTime time, bool ready) => ExitBehaviourService.TryIssueCompletedExit(session, config, time,
+            new DutyExitConditions(true, false, false, false, false, ready), useAds =>
+            {
+                Assert.False(useAds);
+                attempts++;
+            });
+
+        Assert.False(Run(now, false));
+        Assert.True(Run(now, true));
+        Assert.False(session.LeaveIssued);
+        Assert.False(ExitBehaviourService.CanStartNativeExit(now.AddSeconds(12), now, sequenceActive: true));
+        Assert.False(ExitBehaviourService.CanStartNativeExit(now.AddSeconds(4.9), now, sequenceActive: false));
+        Assert.True(Run(now.AddSeconds(5), ExitBehaviourService.CanStartNativeExit(now.AddSeconds(5), now, sequenceActive: false)));
+        Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public void NativeExitOnlyRecognizesTheDutyLeavePrompt()
+    {
+        string? Native(uint row) => row == 109 ? "Quitter la mission actuelle ?" : null;
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Abandon your current duty?", Native));
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Quitter la mission actuelle ?", Native));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Return to the starting point?", Native));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Do you wish to abandon this duty?", Native));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

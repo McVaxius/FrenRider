@@ -194,6 +194,36 @@ public class MainWindow : Window, IDisposable
         }
     }
 
+    private static void DrawFirstRunGuide()
+    {
+        var title = UiText.T("Fren Rider · First run") + "###FrenRiderFirstRunGuide";
+        if (UiGui.Button("Guide", icon: MaterialIcon.Info))
+            ImGui.OpenPopup(title);
+        if (!ImGui.IsPopupOpen(title))
+            return;
+
+        var available = ImGui.GetMainViewport().WorkSize;
+        ImGui.SetNextWindowSize(new Vector2(MathF.Min(UiHelpers.Scale(610), available.X * .9f),
+            MathF.Min(UiHelpers.Scale(520), available.Y * .9f)), ImGuiCond.Appearing);
+        var open = true;
+        if (!ImGui.BeginPopupModal(title, ref open, ImGuiWindowFlags.NoSavedSettings))
+            return;
+
+        try
+        {
+            MaterialText.TextColored(MaterialTheme.Current.Colors.Primary, UiText.T("Follow a party member"));
+            UiGui.TextWrapped("Join your leader's party. Open /fr, choose the character to follow as your Fren, and turn on Run.");
+            UiGui.TextWrapped("Use Always on for following outside duties. Use Duty only when you only want help inside duties.");
+            UiGui.TextWrapped("Consider Teleport to fren for zone changes. Turn on Fly You Fools to use your own mount, or leave it off to ride pillion.");
+            ImGui.Separator();
+            MaterialText.TextColored(MaterialTheme.Current.Colors.Primary, UiText.T("Follow a treasure-map opener"));
+            UiGui.TextWrapped("Run Loot Goblin on the character opening the maps. Enable FrenRider on the other party members and select the map opener as their Fren.");
+            UiGui.TextWrapped("For eight characters without an eight-seater, have a second driver follow the opener on a four-seater. Set that driver as the Fren for the three passengers riding with them.");
+            UiGui.TextWrapped("Enter the portal for the same map when it appears.");
+        }
+        finally { ImGui.EndPopup(); }
+    }
+
     private void Panel(string title, MaterialIcon icon, Action draw, bool heading = true)
     {
         var originalIdRoot = ImGui.GetID("");
@@ -287,6 +317,9 @@ public class MainWindow : Window, IDisposable
         NextButton("Settings");
         if (UiGui.Button("Settings", icon: MaterialIcon.Settings))
             plugin.ToggleConfigUi();
+
+        NextButton("Guide");
+        DrawFirstRunGuide();
 
         NextButton("Account");
         if (UiGui.Button("Account", icon: MaterialIcon.Person)) ImGui.OpenPopup("##FrenRiderAccountActions");

@@ -1,3 +1,8 @@
+2026-12-17 - 4.1.0.44 - Duty exit recovery and first-run guide
+
+- **Fixed timed FrenRider exits.** Exit waits through cutscenes and retries if the same completed duty is still active. For an incapacitated character, it waits for outstanding loot rolls and uses the duty-exit prompt when the game permits departure.
+- **Added a first-run guide.** Open **Guide** from the main window for party follow, teleport, own-mount and pillion settings, including a four-seater setup for treasure-map groups.
+
 2026-12-14 - 4.1.0.43 - Localized confirmations
 
 - **Fixed automatic responses on translated clients.** FrenRider recognizes localized party invitations, raises, teleport offers, death returns and the sealed-area confirmation, including on global clients using a Traditional Chinese text patch.

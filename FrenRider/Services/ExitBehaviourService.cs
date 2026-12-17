@@ -23,7 +23,8 @@ internal readonly record struct DutyExitConditions(
     bool IsBetweenAreas,
     bool InCombat,
     bool UtilityActive,
-    bool AdsPaused);
+    bool AdsPaused,
+    bool NativeExitReady = true);
 
 internal readonly record struct DutyPartyMember(uint TerritoryId, bool HasLocalObject);
 
@@ -185,6 +186,7 @@ public class ExitBehaviourService : IDisposable
     private bool pendingPartyDepartureExit;
     private int leaveConfirmationAttemptCount;
     private const int MaxLeaveConfirmationAttempts = 3;
+    private static readonly TimeSpan LeaveAttemptCooldown = TimeSpan.FromSeconds(5);
 
     private enum LeaveDutyStep
     {
@@ -313,6 +315,7 @@ public class ExitBehaviourService : IDisposable
 
         if (!inDuty)
         {
+            CancelLeaveDutySequence("duty is not active");
             if (DutySession.EnteredAtUtc == DateTime.MinValue && !dutyCompleted)
                 ResetOutsideDutyState();
             return;
@@ -345,14 +348,33 @@ public class ExitBehaviourService : IDisposable
             return;
         }
 
-        var partyExitReady = CanLeaveAfterPartyDeparture(DutySession, exits) && !Plugin.Condition[ConditionFlag.InCombat];
-        if (pendingPartyDepartureExit && !partyExitReady)
-            CancelLeaveDutySequence("party departure condition no longer met");
-        TickLeaveDutySequence();
+        var inCombat = Plugin.Condition[ConditionFlag.InCombat];
+        var partyExitReady = CanLeaveAfterPartyDeparture(DutySession, exits);
+        var timedNativeExit = dutyCompleted && exits.ExitAfterDutyEnds && !exits.UseAdsLeaveAfterAdsDuty;
+        if (pendingPartyDepartureExit ? !partyExitReady : !timedNativeExit)
+            CancelLeaveDutySequence("native exit option no longer applies");
 
-        // Don't try to leave during combat
-        if (Plugin.Condition[ConditionFlag.InCombat])
+        if (inCombat)
             return;
+
+        if (timedNativeExit || partyExitReady)
+        {
+            if (Plugin.Condition[ConditionFlag.WatchingCutscene] || Plugin.Condition[ConditionFlag.WatchingCutscene78]
+                || Plugin.Condition[ConditionFlag.OccupiedInCutSceneEvent])
+            {
+                StateDetail = "Waiting for the cutscene to end before leaving duty.";
+                return;
+            }
+
+            if (Plugin.Condition[ConditionFlag.Unconscious]
+                && RaidModeService.TryReadOutstandingLoot(out var outstanding) && outstanding)
+            {
+                StateDetail = "Waiting for loot rolls before leaving duty.";
+                return;
+            }
+
+            TickLeaveDutySequence();
+        }
 
         // Exit object feature removed - no longer needed
 
@@ -362,9 +384,10 @@ public class ExitBehaviourService : IDisposable
             TryIssueCompletedExit(DutySession, config, now, new DutyExitConditions(
                 inDuty,
                 Plugin.Condition[ConditionFlag.BetweenAreas] || Plugin.Condition[ConditionFlag.BetweenAreas51],
-                Plugin.Condition[ConditionFlag.InCombat],
+                inCombat,
                 plugin.AutomationService.IsUtilityGateActive || plugin.AdsUtilityIpcService.ShouldSuppressGenericYesNo(),
-                plugin.AdsIntegrationService.ShouldPauseExitSystem), useAds =>
+                plugin.AdsIntegrationService.ShouldPauseExitSystem,
+                CanStartNativeExit(now, lastLeaveAttemptTime, leaveDutyStep != LeaveDutyStep.None)), useAds =>
             {
                 Plugin.Log.Information($"[ExitBehaviour] Configured completion exit: elapsed={elapsed:F1}s >= configured={exits.ExitAfterDutySeconds}s, ADS={useAds}");
                 if (useAds)
@@ -376,7 +399,7 @@ public class ExitBehaviourService : IDisposable
                     LeaveDuty();
             }, exits);
 
-            StateDetail = dutyLeaveIssued
+            StateDetail = dutyLeaveIssued || leaveDutyStep != LeaveDutyStep.None || lastLeaveAttemptTime != DateTime.MinValue
                 ? "Duty exit requested; waiting to leave duty."
                 : $"Duty completed, {(exits.UseAdsLeaveAfterAdsDuty ? "ADS " : "")}leaving in {Math.Max(0, exits.ExitAfterDutySeconds - elapsed):F0}s...";
             return;
@@ -402,17 +425,22 @@ public class ExitBehaviourService : IDisposable
     internal static bool CanLeaveAfterPartyDeparture(AdsDutySession session, DutyExitSettings exits)
         => exits.LeaveWhenAllLeft && session.IsCompleted && session.PartyExit.AllTeammatesDeparted;
 
+    internal static bool CanStartNativeExit(DateTime nowUtc, DateTime lastAttemptUtc, bool sequenceActive)
+        => !sequenceActive && nowUtc - lastAttemptUtc >= LeaveAttemptCooldown;
+
     internal static bool TryIssueCompletedExit(AdsDutySession session, CharacterConfig config,
         DateTime nowUtc, DutyExitConditions conditions, Action<bool> issueExit, Models.DutyExitSettings? effectiveSettings = null)
     {
         var exits = effectiveSettings ?? Models.DutyExitSettings.FromConfig(config);
         if (!config.Enabled || !conditions.InDuty || conditions.IsBetweenAreas || conditions.InCombat
-            || conditions.UtilityActive || conditions.AdsPaused || !session.IsCompleted || session.LeaveIssued
+            || conditions.UtilityActive || conditions.AdsPaused || !session.IsCompleted
+            || (exits.UseAdsLeaveAfterAdsDuty ? session.LeaveIssued : !conditions.NativeExitReady)
             || (!exits.UseAdsLeaveAfterAdsDuty && !exits.ExitAfterDutyEnds)
             || nowUtc - session.CompletedAtUtc < TimeSpan.FromSeconds(exits.ExitAfterDutySeconds))
             return false;
 
-        session.LeaveIssued = true;
+        if (exits.UseAdsLeaveAfterAdsDuty)
+            session.LeaveIssued = true;
         issueExit(exits.UseAdsLeaveAfterAdsDuty);
         return true;
     }
@@ -612,10 +640,9 @@ public class ExitBehaviourService : IDisposable
     private void LeaveDuty(bool partyDeparture = false)
     {
         var now = DateTime.UtcNow;
-        // Throttle leave attempts to every 5 seconds
-        if ((now - lastLeaveAttemptTime).TotalSeconds < 5.0) return;
+        if (!CanStartNativeExit(now, lastLeaveAttemptTime, leaveDutyStep != LeaveDutyStep.None))
+            return;
         lastLeaveAttemptTime = now;
-        leaveAttemptCount++;
 
         // Determine why we're leaving
         var config = plugin.ConfigManager.GetActiveConfig();
@@ -635,14 +662,23 @@ public class ExitBehaviourService : IDisposable
             leaveReason = "Leave when all party members left";
         }
         
-        Plugin.Log.Information($"[ExitBehaviour] Leave duty attempt #{leaveAttemptCount} - REASON: {leaveReason}");
-        Plugin.Log.Information($"[ExitBehaviour] Opening duty panel to leave");
+        if (GameHelpers.IsAddonVisible("SelectYesno"))
+        {
+            if (leaveAttemptCount == 0 || !IsVisibleLeavePrompt())
+                return;
 
-        // Open duty panel to access Leave Duty button
-        SendCommand("/dutyfinder");
+            ScheduleLeaveDutyStep(LeaveDutyStep.ConfirmLeave, TimeSpan.Zero, leaveReason);
+        }
+        else
+        {
+            SendCommand("/dutyfinder");
+            ScheduleLeaveDutyStep(LeaveDutyStep.OpenContentsFinderMenu, TimeSpan.FromMilliseconds(500), leaveReason);
+        }
+
+        leaveAttemptCount++;
+        Plugin.Log.Information($"[ExitBehaviour] Leave duty attempt #{leaveAttemptCount} - REASON: {leaveReason}");
         leaveConfirmationAttemptCount = 0;
         pendingPartyDepartureExit = partyDeparture;
-        ScheduleLeaveDutyStep(LeaveDutyStep.OpenContentsFinderMenu, TimeSpan.FromMilliseconds(500), leaveReason);
 
         StateDetail = $"Leaving duty (attempt #{leaveAttemptCount}) - {leaveReason}";
     }
@@ -765,9 +801,10 @@ public class ExitBehaviourService : IDisposable
             // Click Yes on SelectYesno confirmation dialog
             Plugin.Log.Information("[ExitBehaviour] Clicking Yes on leave confirmation dialog");
             leaveConfirmationAttemptCount++;
-            if (GameHelpers.ClickYesIfVisible())
+            if (IsVisibleLeavePrompt() && GameHelpers.ClickYesIfVisible(requireEnabled: true))
             {
-                Plugin.Log.Information("[ExitBehaviour] Successfully clicked Yes on leave duty confirmation");
+                lastLeaveAttemptTime = DateTime.UtcNow;
+                Plugin.Log.Information("[ExitBehaviour] Confirmed the duty exit prompt; waiting for departure");
                 return;
             }
 
@@ -783,6 +820,17 @@ public class ExitBehaviourService : IDisposable
         {
             Plugin.Log.Error($"[ExitBehaviour] Error handling leave confirmation: {ex.Message}");
         }
+    }
+
+    private static bool IsVisibleLeavePrompt()
+        => GameHelpers.TryReadSelectYesnoPrompt(out var prompt)
+           && IsLeavePrompt(prompt, GameHelpers.NativePrompt);
+
+    internal static bool IsLeavePrompt(string prompt, Func<uint, string?> nativePrompt)
+    {
+        var text = prompt.Trim();
+        return text.Length != 0 && (text == nativePrompt(108) || text == nativePrompt(109)
+            || text is "Leave party and abandon your current duty?" or "Abandon your current duty?");
     }
 
     private static string FormatVector(Vector3 value)
