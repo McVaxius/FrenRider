@@ -1,3 +1,7 @@
+2026-12-19 - 4.1.0.45 - Timed respawn during party recovery
+
+- **Fixed in-duty respawn stalling during Phoenix Down recovery.** FrenRider keeps counting down to the configured Return delay. An active Raise offer or ongoing revival still takes priority.
+
 2026-12-17 - 4.1.0.44 - Duty exit recovery and first-run guide
 
 - **Fixed timed FrenRider exits.** Exit waits through cutscenes and retries if the same completed duty is still active. For an incapacitated character, it waits for outstanding loot rolls and uses the duty-exit prompt when the game permits departure.

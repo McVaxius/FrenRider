@@ -3628,6 +3628,47 @@ public sealed class ExternalAutomationCleanupServiceTests
         Assert.Equal(saved, JsonSerializer.Serialize(runtime.Profile));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DutyReturnDeadlineSurvivesPhoenixRecoveryAndHonorsAnActiveRaise(bool raiseAtDeadline)
+    {
+        var native = new NativeRsrProvider();
+        using var service = native.CreateService();
+        using var runtime = new QuestingCombatRuntime(service, native.Interface, QuestingCombatRuntime.SilentLog(), 0);
+        runtime.Profile.RespawnInsideDuties = true;
+        runtime.Profile.RespawnInsideDutiesDelaySeconds = 60;
+        runtime.Conditions.UnionWith([ConditionFlag.BoundByDuty, ConditionFlag.Unconscious]);
+        var phoenix = runtime.Host.PhoenixDownRecoveryService;
+        typeof(PhoenixDownRecoveryService).GetProperty(nameof(PhoenixDownRecoveryService.DeferReturn),
+            BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(phoenix, true);
+        using var autoYes = new AutoYesService(runtime.Host, Plugin.Condition, Plugin.Log, () => runtime.Profile,
+            () => null, () => false);
+        typeof(Plugin).GetProperty(nameof(Plugin.AutoYesService))!.SetValue(runtime.Host, autoYes);
+        var raise = typeof(AutoYesService).GetProperty(nameof(AutoYesService.RaiseOfferActive))!;
+        var respawn = new RespawnService(runtime.Host);
+        var canReturn = typeof(RespawnService).GetMethod("CanActAfterRecheck", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        respawn.Update(1000);
+        respawn.Update(60999);
+        Assert.Equal(RespawnState.Waiting, respawn.State);
+        Assert.Equal("Unconscious; return in 1s", respawn.StatusText);
+        Assert.False((bool)canReturn.Invoke(respawn, [60999L])!);
+
+        raise.SetValue(autoYes, raiseAtDeadline);
+        respawn.Update(61000);
+        if (raiseAtDeadline)
+        {
+            Assert.Equal(RespawnState.Waiting, respawn.State);
+            Assert.Equal("Raise offer handled by AutoYes", respawn.StatusText);
+            Assert.False((bool)canReturn.Invoke(respawn, [61000L])!);
+            raise.SetValue(autoYes, false);
+            respawn.Update(61001);
+        }
+        Assert.Equal(RespawnState.Returning, respawn.State);
+        Assert.True((bool)canReturn.Invoke(respawn, [61001L])!);
+    }
+
     internal sealed class QuestingCombatRuntime : IDisposable
     {
         private readonly Dictionary<PropertyInfo, object?> savedStatics = new();

@@ -46,27 +46,18 @@ public sealed class RespawnService
         this.plugin = plugin;
     }
 
-    public void Update()
+    public void Update() => Update(Environment.TickCount64);
+
+    internal void Update(long now)
     {
         if (plugin.RaidModeService?.IsEnabled == true)
         {
             Reset(RespawnState.Off, "Raid mode; manual respawn");
             return;
         }
-        if (plugin.AutoYesService.RaiseOfferActive)
-        {
-            Reset(RespawnState.Waiting, "Raise offer handled by AutoYes");
-            return;
-        }
-
         var config = plugin.ConfigManager.GetActiveConfig();
         var inDuty = IsInDuty();
         var fullPartyWipe = inDuty && IsConfirmedFullPartyWipe(config);
-        if (HasActiveRevival() || plugin.PhoenixDownRecoveryService.DeferReturn && !fullPartyWipe)
-        {
-            Reset(RespawnState.Waiting, "Waiting for party recovery; Return deferred");
-            return;
-        }
 
         var respawnEnabled = RespawnNotificationRecoveryPolicy.IsRespawnEnabledForDutyState(
             config.RespawnOutsideDuties,
@@ -96,8 +87,6 @@ public sealed class RespawnService
             Reset(RespawnState.Off, "FrenRider disabled");
             return;
         }
-
-        var now = Environment.TickCount64;
 
         if (plugin.AutomationService.IsUtilityGateActive)
         {
@@ -132,6 +121,28 @@ public sealed class RespawnService
 
         var soloIdentity = ReadSoloDutyIdentity(config);
         UpdateSoloDelay(soloIdentity, now);
+
+        var raiseOfferActive = plugin.AutoYesService.RaiseOfferActive;
+        if (raiseOfferActive || HasActiveRevival())
+        {
+            var status = raiseOfferActive ? "Raise offer handled by AutoYes" : "Waiting for active revival; Return deferred";
+            if (!inDuty)
+            {
+                Reset(RespawnState.Waiting, status);
+                return;
+            }
+            ConfirmPendingPromptAttemptIfDialogChanged(now);
+            ClearNotificationRecovery();
+            SetState(RespawnState.Waiting, status);
+            return;
+        }
+        if (!inDuty && plugin.PhoenixDownRecoveryService.DeferReturn)
+        {
+            Reset(RespawnState.Waiting, "Waiting for party recovery; Return deferred");
+            return;
+        }
+
+        // In duties, waiting for Phoenix Down recovery must respect the Return deadline.
         var delayStartedMs = soloUnconsciousStartedMs != 0 ? soloUnconsciousStartedMs : unconsciousStartedMs;
         if (soloUnconsciousStartedMs != 0)
             delaySeconds = 5;
@@ -315,7 +326,7 @@ public sealed class RespawnService
         if (!Plugin.ClientState.IsLoggedIn || !config.Enabled || !enabled
             || IsAreaTransitionActive() || !Plugin.Condition[ConditionFlag.Unconscious]
             || plugin.AutoYesService.RaiseOfferActive || HasActiveRevival()
-            || plugin.PhoenixDownRecoveryService.DeferReturn && !fullPartyWipe
+            || !inDuty && plugin.PhoenixDownRecoveryService.DeferReturn
             || plugin.AutomationService.IsUtilityGateActive)
             return false;
         var previousSolo = soloDutyIdentity;
@@ -387,9 +398,11 @@ public sealed class RespawnService
     public bool ShouldOwnCurrentUnconsciousReviveFlow(CharacterConfig config)
     {
         if (plugin.RaidModeService?.IsEnabled == true) return false;
-        var fullPartyWipe = IsInDuty() && IsConfirmedFullPartyWipe(config);
-        if (HasActiveRevival() || plugin.PhoenixDownRecoveryService.DeferReturn && !fullPartyWipe)
+        var inDuty = IsInDuty();
+        if (plugin.AutoYesService.RaiseOfferActive || HasActiveRevival()
+            || !inDuty && plugin.PhoenixDownRecoveryService.DeferReturn)
             return false;
+        var fullPartyWipe = inDuty && IsConfirmedFullPartyWipe(config);
         var visiblePromptKind = TryGetVisibleSelectYesnoPromptKind(out _);
 
         return RespawnNotificationRecoveryPolicy.ShouldOwnFlow(
@@ -398,7 +411,7 @@ public sealed class RespawnService
             config.RespawnOutsideDuties,
             config.RespawnInsideDuties || fullPartyWipe,
             plugin.AutomationService.IsUtilityGateActive,
-            IsInDuty(),
+            inDuty,
             IsAreaTransitionActive(),
             Plugin.Condition[ConditionFlag.Unconscious],
             notificationRecovery.HasPendingPromptAttempt
