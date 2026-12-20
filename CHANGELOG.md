@@ -1,4 +1,4 @@
-## Unreleased
+2026-12-20 - 4.1.0.46 - Completed duty exits
 
 - **Fixed FrenRider getting stuck at “Abandon duty?” after a clear.** FrenRider recognizes this prompt during its managed exit once the duty is complete.
 
