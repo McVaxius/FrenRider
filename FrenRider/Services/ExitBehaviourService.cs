@@ -822,15 +822,16 @@ public class ExitBehaviourService : IDisposable
         }
     }
 
-    private static bool IsVisibleLeavePrompt()
+    private bool IsVisibleLeavePrompt()
         => GameHelpers.TryReadSelectYesnoPrompt(out var prompt)
-           && IsLeavePrompt(prompt, GameHelpers.NativePrompt);
+           && IsLeavePrompt(prompt, GameHelpers.NativePrompt, DutySession.IsCompleted);
 
-    internal static bool IsLeavePrompt(string prompt, Func<uint, string?> nativePrompt)
+    internal static bool IsLeavePrompt(string prompt, Func<uint, string?> nativePrompt, bool dutyCompleted)
     {
         var text = prompt.Trim();
         return text.Length != 0 && (text == nativePrompt(108) || text == nativePrompt(109)
-            || text is "Leave party and abandon your current duty?" or "Abandon your current duty?");
+            || text is "Leave party and abandon your current duty?" or "Abandon your current duty?"
+            || dutyCompleted && (text == nativePrompt(2545) || text == "Abandon duty?"));
     }
 
     private static string FormatVector(Vector3 value)

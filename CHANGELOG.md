@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fixed FrenRider getting stuck at “Abandon duty?” after a clear.** FrenRider recognizes this prompt during its managed exit once the duty is complete.
+
 2026-12-19 - 4.1.0.45 - Timed respawn during party recovery
 
 - **Fixed in-duty respawn stalling during Phoenix Down recovery.** FrenRider keeps counting down to the configured Return delay. An active Raise offer or ongoing revival still takes priority.

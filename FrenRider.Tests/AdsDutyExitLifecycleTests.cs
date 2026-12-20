@@ -39,11 +39,20 @@ public sealed class AdsDutyExitLifecycleTests
     [Fact]
     public void NativeExitOnlyRecognizesTheDutyLeavePrompt()
     {
-        string? Native(uint row) => row == 109 ? "Quitter la mission actuelle ?" : null;
-        Assert.True(ExitBehaviourService.IsLeavePrompt("Abandon your current duty?", Native));
-        Assert.True(ExitBehaviourService.IsLeavePrompt("Quitter la mission actuelle ?", Native));
-        Assert.False(ExitBehaviourService.IsLeavePrompt("Return to the starting point?", Native));
-        Assert.False(ExitBehaviourService.IsLeavePrompt("Do you wish to abandon this duty?", Native));
+        string? Native(uint row) => row switch
+        {
+            109 => "Quitter la mission actuelle ?",
+            2545 => "Abandonner la mission ?",
+            _ => null,
+        };
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Abandon your current duty?", Native, dutyCompleted: true));
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Quitter la mission actuelle ?", Native, dutyCompleted: true));
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Abandon duty?", Native, dutyCompleted: true));
+        Assert.True(ExitBehaviourService.IsLeavePrompt("Abandonner la mission ?", Native, dutyCompleted: true));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Abandon duty?", Native, dutyCompleted: false));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Abandonner la mission ?", Native, dutyCompleted: false));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Return to the starting point?", Native, dutyCompleted: true));
+        Assert.False(ExitBehaviourService.IsLeavePrompt("Do you wish to abandon this duty?", Native, dutyCompleted: true));
     }
 
     [Theory]
