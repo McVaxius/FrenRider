@@ -1,3 +1,7 @@
+2026-12-24 - 4.1.0.47 - Guide window
+
+- **Fixed the Guide dimming the game and blocking the main window.** The guide opens in its own window so you can keep using the plugin while reading.
+
 2026-12-20 - 4.1.0.46 - Completed duty exits
 
 - **Fixed FrenRider getting stuck at “Abandon duty?” after a clear.** FrenRider recognizes this prompt during its managed exit once the duty is complete.

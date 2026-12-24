@@ -20,6 +20,7 @@ public class MainWindow : Window, IDisposable
     private readonly AethertekUI.Dalamud.MaterialWindowLock movementLock = new();
     private static readonly string CurrentVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "unknown";
     private readonly Plugin plugin;
+    private bool firstRunGuideOpen;
 
     public MainWindow(Plugin plugin)
         : base("Fren Rider##MainWindow")
@@ -104,7 +105,7 @@ public class MainWindow : Window, IDisposable
             motion.Restore(this);
             UiGui.ImageTitleWithStatus(this, "Fren Rider v" + CurrentVersion, plugin.OriginalIcon, plugin.TitlebarStatus());
             plugin.DrawAppearanceTitleBarPopups(this, windowOpacity);
-            plugin.ApplyWindowOpacity(windowOpacity, WindowName);
+            plugin.ApplyWindowOpacity(windowOpacity, WindowName, firstRunGuideOpen);
         }
         finally { ImGui.PopStyleVar(); }
     }
@@ -194,23 +195,31 @@ public class MainWindow : Window, IDisposable
         }
     }
 
-    private static void DrawFirstRunGuide()
+    public override void OnClose() => firstRunGuideOpen = false;
+
+    private void DrawFirstRunGuide()
     {
         var title = UiText.T("Fren Rider · First run") + "###FrenRiderFirstRunGuide";
         if (UiGui.Button("Guide", icon: MaterialIcon.Info))
-            ImGui.OpenPopup(title);
-        if (!ImGui.IsPopupOpen(title))
+        {
+            firstRunGuideOpen = true;
+            ImGui.SetNextWindowFocus();
+        }
+        if (!firstRunGuideOpen)
             return;
 
         var available = ImGui.GetMainViewport().WorkSize;
         ImGui.SetNextWindowSize(new Vector2(MathF.Min(UiHelpers.Scale(610), available.X * .9f),
             MathF.Min(UiHelpers.Scale(520), available.Y * .9f)), ImGuiCond.Appearing);
-        var open = true;
-        if (!ImGui.BeginPopupModal(title, ref open, ImGuiWindowFlags.NoSavedSettings))
-            return;
-
+        ImGui.SetNextWindowBgAlpha(1f);
+        var drawContent = ImGui.Begin(title, ref firstRunGuideOpen, ImGuiWindowFlags.NoSavedSettings);
         try
         {
+            if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && ImGui.IsKeyPressed(ImGuiKey.Escape))
+                firstRunGuideOpen = false;
+            if (!drawContent)
+                return;
+
             MaterialText.TextColored(MaterialTheme.Current.Colors.Primary, UiText.T("Follow a party member"));
             UiGui.TextWrapped("Join your leader's party. Open /fr, choose the character to follow as your Fren, and turn on Run.");
             UiGui.TextWrapped("Use Always on for following outside duties. Use Duty only when you only want help inside duties.");
@@ -221,7 +230,7 @@ public class MainWindow : Window, IDisposable
             UiGui.TextWrapped("For eight characters without an eight-seater, have a second driver follow the opener on a four-seater. Set that driver as the Fren for the three passengers riding with them.");
             UiGui.TextWrapped("Enter the portal for the same map when it appears.");
         }
-        finally { ImGui.EndPopup(); }
+        finally { ImGui.End(); }
     }
 
     private void Panel(string title, MaterialIcon icon, Action draw, bool heading = true)

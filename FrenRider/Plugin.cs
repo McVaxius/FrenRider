@@ -2068,11 +2068,11 @@ public sealed partial class Plugin : IDalamudPlugin
         RaidModeService.Enable();
         RaidWindow.IsOpen = true;
     }
-    internal void ApplyWindowOpacity(MaterialWindowOpacity opacity, string name)
+    internal void ApplyWindowOpacity(MaterialWindowOpacity opacity, string name, bool guideOpen = false)
     {
         opacity.Apply(name, Math.Clamp(Configuration.UiWindowOpacityPercent, 10, 100) / 100f, Configuration.UiTransparencyEnabled,
-            Configuration.UiAutoFade, Math.Clamp(Configuration.UiFadedOpacityPercent, 10, 100) / 100f,
-            float.IsFinite(Configuration.UiUnfocusedDelaySeconds) ? Math.Max(0, Configuration.UiUnfocusedDelaySeconds) : 10);
+            Configuration.UiAutoFade && !guideOpen, Math.Clamp(Configuration.UiFadedOpacityPercent, 10, 100) / 100f,
+            float.IsFinite(Configuration.UiUnfocusedDelaySeconds) ? Math.Max(0, Configuration.UiUnfocusedDelaySeconds) : 10, reducedMotion: guideOpen);
     }
 
     internal void DrawWindowAppearance()
