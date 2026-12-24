@@ -1,3 +1,7 @@
+2026-12-24 - 4.1.0.48 - Automatic Limit Break
+
+- **Fixed automatic Limit Break during ADS-controlled duties.** Fren Rider checks the saved Limit Break policy while it still owns combat.
+
 2026-12-24 - 4.1.0.47 - Guide window
 
 - **Fixed the Guide dimming the game and blocking the main window.** The guide opens in its own window so you can keep using the plugin while reading.

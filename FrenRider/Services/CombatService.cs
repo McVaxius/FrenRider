@@ -356,6 +356,9 @@ public partial class CombatService
                     : "ADS active; FrenRider combat authoritative";
             if (IsRotationDisabled(config))
                 ActivePreset = "";
+            else if (ready && !zoneService.ZoneChanged && !plugin.AdsIntegrationService.ExitTakeoverActive
+                     && dutyCombatAuthorityPolicy.Authority == DutyCombatAuthority.FrenRider)
+                CheckLimitBreak(config);
             wasInCombat = inCombat;
             wasInDuty = inDuty;
             return;
