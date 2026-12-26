@@ -1,3 +1,9 @@
+2026-12-26 - 4.2.0.0 - Compact main window
+
+- **Updated the main window.** Run, activation mode, Raid Mode, Mini, Settings, and Account share the top bar. Guide, Chocobo settings, and Ko-fi are available under More.
+- **Reorganized duty and party status.** Duty details share a row, and Party and Automation sit side by side when there is room. Scroll the party table to see members beyond the first four rows.
+- **Added Fit window.** Open More and select **Fit window** to apply the new size to an existing unlocked window. Expand **Status** or **Chocobo** for additional automation details and companion purchases.
+
 2026-12-26 - 4.1.0.50 - Compact main window testing
 
 - **Updated the main window.** Run, activation mode, Raid Mode, Mini, Settings, and Account share the top bar. Duty, party, and automation status fit into a smaller window.
