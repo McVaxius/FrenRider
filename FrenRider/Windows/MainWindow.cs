@@ -139,7 +139,7 @@ public class MainWindow : Window, IDisposable
             {
                 DrawWarnings();
                 if (plugin.AutomationProvider is null)
-                    UiHelpers.SafeWrappedText("Enable GodMod or God Mod Companion with BossModReborn to run FrenRider.", UiHelpers.Yellow);
+                    UiHelpers.SafeWrappedText("Install or enable God Mod Companion or GodMod to run FrenRider.", UiHelpers.Yellow);
                 else if (plugin.IsWaitingForDuty)
                     UiGui.TextColored(UiHelpers.Yellow, "Waiting for duty");
                 DrawDutyPanel(config);

@@ -1,6 +1,6 @@
-Unreleased
+2026-12-26 - 4.3.0.0 - Combat setup guidance
 
-- Support the combat backend bundled in God Mod Companion for rotation, movement and preset controls.
+- **Updated combat setup.** Run points to God Mod Companion when a combat provider is missing. GMC includes the Boss Mod Reborn backend for rotations, movement and presets.
 
 2026-12-26 - 4.2.0.0 - Compact main window
 

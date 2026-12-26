@@ -224,7 +224,7 @@ During the same automation, selected VBM has both its FrenRider-owned AI and run
 
 **Equip job stone for current class** is a per-character Automation setting and defaults off. While Fren Rider is enabled, it acts only on a level 30+ base class when equipment can be changed safely and the character has a valid current gearset. Fren Rider checks the Soul Crystal armoury chest in slot order, equips the first stone whose job belongs to the current class, confirms the equipped slot, and updates that gearset once. A character already on a job is never scanned; Arcanist uses whichever matching Summoner or Scholar stone is encountered first.
 
-Fren Rider requires GodMod or God Mod Companion with BossModReborn for Run automation. Settings remain available. Use one native BossMod host at a time so shared IPC has a single owner.
+Fren Rider requires GodMod or [God Mod Companion](https://aethertek.io/x.json) for Run automation. GMC includes its combat backend. Settings remain available. Use one native BossMod host at a time so shared IPC has a single owner.
 
 **Apply Selected Preset** selects an existing preset from GodMod or God Mod Companion.
 
@@ -254,7 +254,7 @@ Common integrations used by code paths:
 
 - **vnavmesh**: NavMesh pathing, flying, and path-state checks.
 - **Visland**: alternative movement backend.
-- **GodMod or GMC with BossModReborn**: BossMod Follow and suite autorotation presets.
+- **GodMod or God Mod Companion**: BossMod Follow and suite autorotation presets.
 - **RotationSolver Reborn**, **Wrath**, and **Daedalus**: combat automation modes.
 - **ADS**: duty handoff, repair, desynthesis, and ADS exit method.
 - **Lifestream**: optional teleport-to-fren support when the fren is out of zone.
