@@ -3534,4 +3534,13 @@ Bật: dùng các preset BossMod bên dưới với mọi nhà cung cấp rotati
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>Cần cấu hình kỹ năng BossMod tương thích do FrenRider quản lý.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Thu nh?</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Th?m</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>?i?u ch?nh c?a s?</value>
+  </data>
 </root>

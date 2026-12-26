@@ -3534,4 +3534,13 @@ Aktif: gunakan preset BossMod di bawah dengan penyedia rotasi apa pun. Preset kh
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>Memerlukan preset rotasi BossMod yang kompatibel dan dikelola oleh FrenRider.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Lainnya</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>Sesuaikan ukuran jendela</value>
+  </data>
 </root>
