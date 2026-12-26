@@ -19,7 +19,9 @@
     "DalamudApiLevel": 15,
     "DownloadLinkInstall": "https://github.com/McVaxius/FrenRider/releases/download/v4.1.0.49/latest.zip",
     "DownloadLinkUpdate": "https://github.com/McVaxius/FrenRider/releases/download/v4.1.0.49/latest.zip",
-    "DownloadLinkTesting": "https://github.com/McVaxius/FrenRider/releases/latest/download/latest.zip",
+    "TestingAssemblyVersion": "4.1.0.50",
+    "TestingDalamudApiLevel": 15,
+    "DownloadLinkTesting": "https://github.com/McVaxius/FrenRider/releases/download/testing-v4.1.0.50/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
     "LoadPriority": 0
