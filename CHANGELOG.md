@@ -1,3 +1,7 @@
+2026-12-25 - 4.1.0.49 - Dependency update
+
+- **Updated ECommons to 3.2.1.15.** The bundled dependency uses the current ClientStructs placeholder signature.
+
 2026-12-24 - 4.1.0.48 - Automatic Limit Break
 
 - **Fixed automatic Limit Break during ADS-controlled duties.** Fren Rider checks the saved Limit Break policy while it still owns combat.
