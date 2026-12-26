@@ -104,6 +104,7 @@ public sealed class BossModConflictWarningService
 
             if (string.Equals(plugin.InternalName, "GodMod", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(plugin.InternalName, "BossModReborn", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(plugin.InternalName, "GmcBossMod", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(plugin.InternalName, "BossMod", StringComparison.OrdinalIgnoreCase))
                 ++loaded;
             if (loaded > 1)

@@ -33,12 +33,12 @@ public class AutorotIpcService : IDisposable
         {
             if (!plugin.IsLoaded) continue;
             if (plugin.InternalName == "BMRVariantLoader") gmcLoaded = true;
-            if (plugin.InternalName is not ("GodMod" or "BossModReborn" or "BossMod")) continue;
+            if (plugin.InternalName is not ("GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod")) continue;
             if (host is not null) return null;
             host = plugin.InternalName;
         }
 
-        return host == "BossModReborn" && gmcLoaded ? "BMR" : host == "GodMod" ? host : null;
+        return host is ("BossModReborn" or "GmcBossMod") && gmcLoaded ? "BMR" : host == "GodMod" ? host : null;
     }
 
     internal string? ReadJobStoneProvider()
@@ -51,12 +51,12 @@ public class AutorotIpcService : IDisposable
             {
                 if (!plugin.IsLoaded) continue;
                 if (plugin.InternalName == "BMRVariantLoader") gmcLoaded = true;
-                if (plugin.InternalName is not ("GodMod" or "BossModReborn" or "BossMod")) continue;
+                if (plugin.InternalName is not ("GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod")) continue;
                 if (host is not null) return null;
                 host = plugin.InternalName;
             }
 
-            if (host == "BossModReborn" && gmcLoaded &&
+            if (host is ("BossModReborn" or "GmcBossMod") && gmcLoaded &&
                 pluginInterface.GetIpcSubscriber<bool>(GmcSuiteReadyChannel).InvokeFunc())
                 host = "BMR";
             if (host is not ("GodMod" or "BMR")) return null;
@@ -220,8 +220,13 @@ public class AutorotIpcService : IDisposable
         try
         {
             var loaded = pluginInterface.InstalledPlugins.Where(plugin => plugin.IsLoaded
-                && plugin.InternalName is "GodMod" or "BossModReborn" or "BossMod").ToArray();
-            var expectedName = provider switch { "VBM" => "BossMod", "GodMod" => "GodMod", _ => "BossModReborn" };
+                && plugin.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
+            var expectedName = provider switch
+            {
+                "VBM" => "BossMod",
+                "GodMod" => "GodMod",
+                _ => loaded.Length == 1 && loaded[0].InternalName == "GmcBossMod" ? "GmcBossMod" : "BossModReborn",
+            };
             var selected = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(loaded, expectedName);
             if (loaded.Length != 1 || selected is null)
             {
@@ -538,9 +543,9 @@ public class AutorotIpcService : IDisposable
         try
         {
             var loaded = pluginInterface.InstalledPlugins.Where(plugin => plugin.IsLoaded
-                && plugin.InternalName is "GodMod" or "BossModReborn" or "BossMod").ToArray();
+                && plugin.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
             // An unreadable or ambiguous inventory cannot establish an optional no-op.
-            return loaded.Length <= 1 && loaded.All(plugin => plugin.InternalName != "BossModReborn");
+            return loaded.Length <= 1 && loaded.All(plugin => plugin.InternalName is not ("BossModReborn" or "GmcBossMod"));
         }
         catch { return false; }
     }

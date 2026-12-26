@@ -2059,8 +2059,8 @@ public partial class CombatService
         try
         {
             var providers = Plugin.PluginInterface.InstalledPlugins.Where(provider => provider.IsLoaded
-                && provider.InternalName is "GodMod" or "BossModReborn" or "BossMod").ToArray();
-            if (providers.Length == 1 && providers[0].InternalName is "GodMod" or "BossModReborn")
+                && provider.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
+            if (providers.Length == 1 && providers[0].InternalName is "GodMod" or "BossModReborn" or "GmcBossMod")
             {
                 var before = BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(providers[0], out _, out _);
                 var runtimeSuppressed = plugin.AutorotIpcService.DisableOwnedBossModRuntime();
@@ -2091,8 +2091,10 @@ public partial class CombatService
             var rotationProvider = GetBossModPresetProvider(GetSelectedRotationPluginName(plugin.ConfigManager.GetActiveConfig()));
             if (!AutorotIpcService.IsNativeBossModProvider(rotationProvider)) return false;
             var providers = Plugin.PluginInterface.InstalledPlugins.Where(provider => provider.IsLoaded
-                && provider.InternalName is "GodMod" or "BossModReborn" or "BossMod").ToArray();
-            if (providers.Length != 1 || providers[0].InternalName != (rotationProvider == "GodMod" ? "GodMod" : "BossModReborn")) return false;
+                && provider.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
+            if (providers.Length != 1 || (rotationProvider == "GodMod"
+                    ? providers[0].InternalName != "GodMod"
+                    : providers[0].InternalName is not ("BossModReborn" or "GmcBossMod"))) return false;
             if (BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(providers[0], out var assembly, out _) is null)
                 return false;
             var type = assembly!.GetType("BossMod.AI.AIManager");

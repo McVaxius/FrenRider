@@ -503,6 +503,7 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
     private static readonly BossModTarget[] Targets =
     {
         new("BossModReborn", "BMR"),
+        new("GmcBossMod", "BMR"),
         new("BossMod", "VBM"),
         new("GodMod", "GodMod"),
     };

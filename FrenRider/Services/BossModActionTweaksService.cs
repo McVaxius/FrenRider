@@ -26,6 +26,7 @@ public sealed class BossModActionTweaksService
     private static readonly BossModTarget[] Targets =
     {
         new("BossModReborn", "BMR"),
+        new("GmcBossMod", "BMR"),
         new("BossMod", "VBM"),
         new("GodMod", "GodMod"),
     };
@@ -410,7 +411,7 @@ public sealed class BossModActionTweaksService
     {
         // Both forks share these channels. Reflection remains the existing path
         // when the channel cannot be attributed to exactly this provider.
-        var loaded = ipc.InstalledPlugins.Where(p => p.IsLoaded && p.InternalName is "GodMod" or "BossMod" or "BossModReborn").ToArray();
+        var loaded = ipc.InstalledPlugins.Where(p => p.IsLoaded && p.InternalName is "GodMod" or "BossMod" or "BossModReborn" or "GmcBossMod").ToArray();
         if (loaded.Length != 1 || loaded[0].InternalName != internalName)
             return null;
         var args = new List<string> { configName, SettingField, enabled ? "true" : "false" };
