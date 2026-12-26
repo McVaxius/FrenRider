@@ -3429,4 +3429,13 @@ Attivato: usa i preset BossMod sottostanti con qualsiasi provider di rotazione. 
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>Richiede un preset di rotazione BossMod compatibile gestito da FrenRider.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Altro</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>Adatta la finestra</value>
+  </data>
 </root>

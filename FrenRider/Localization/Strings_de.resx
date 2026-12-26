@@ -3429,4 +3429,13 @@ An: Die BossMod-Voreinstellungen unten mit jedem Rotationsanbieter verwenden. Ei
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>Erfordert eine kompatible BossMod-Rotationsvorgabe, die von FrenRider verwaltet wird.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Mehr</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>Fenstergr??e anpassen</value>
+  </data>
 </root>

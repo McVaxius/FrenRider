@@ -3528,4 +3528,13 @@ On: use the BossMod presets below with any rotation provider. A custom preset ma
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>Requires a compatible BossMod rotation preset managed by FrenRider.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>Fit window</value>
+  </data>
 </root>

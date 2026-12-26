@@ -21,15 +21,16 @@ public class MainWindow : Window, IDisposable
     private static readonly string CurrentVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "unknown";
     private readonly Plugin plugin;
     private bool firstRunGuideOpen;
+    private static readonly Vector2 DefaultSize = new(788, 418);
 
     public MainWindow(Plugin plugin)
         : base("Fren Rider##MainWindow")
     {
-        Size = new Vector2(1140, 920);
+        Size = DefaultSize;
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(460, 360),
+            MinimumSize = new Vector2(460, 300),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
         };
 
@@ -85,12 +86,12 @@ public class MainWindow : Window, IDisposable
     public override void PreDraw()
     {
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding,
-            UiHelpers.Scale(new Vector2(12, plugin.Configuration.UiCompact ? 7 : 12)));
+            UiHelpers.Scale(new Vector2(10, plugin.Configuration.UiCompact ? 6 : 9)));
         var minimumWidth = (UiGui.TitleMinimumWidth(this, "Fren Rider v" + CurrentVersion)
             + ImGui.GetFontSize() + ImGui.GetStyle().ItemInnerSpacing.X) / Math.Max(.01f, MaterialTheme.Metrics.Scale);
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(Math.Max(460, minimumWidth), 360),
+            MinimumSize = new Vector2(Math.Max(460, minimumWidth), 300),
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
         motion.Prepare(this, reducedMotion: !plugin.Configuration.UiStylingEnabled, roundedCorners: plugin.Configuration.UiStylingEnabled);
@@ -119,13 +120,9 @@ public class MainWindow : Window, IDisposable
         fields.Style(ImGuiStyleVar.FrameBorderSize, 1);
         fields.Color(ImGuiCol.FrameBg, MaterialTheme.Current.Colors.SurfaceContainer);
         fields.Color(ImGuiCol.Border, MaterialTheme.Current.Colors.OutlineVariant);
-        using var controls = MaterialControls.Push(FrenRiderPresentation.Controls(plugin.Configuration.UiCompact ? 32 : 36));
+        using var controls = MaterialControls.Push(FrenRiderPresentation.Controls(plugin.Configuration.UiCompact ? 26 : 32, 16));
         var config = plugin.ConfigManager.GetActiveConfig();
         var actionRoot = ImGui.GetID("");
-        if (FrenRiderPresentation.IsLcars)
-        {
-            using (UiText.Font(UiFontRole.Title)) FrenRiderPresentation.LcarsHeader("FREN RIDER");
-        }
         DrawTopBar(config);
         ImGui.Separator();
         var footerHeight = ImGui.GetTextLineHeight() + ImGui.GetStyle().ItemSpacing.Y * 3 + 1;
@@ -141,49 +138,22 @@ public class MainWindow : Window, IDisposable
             if (visible)
             {
                 DrawWarnings();
-                Panel("Activation mode", MaterialIcon.Power, () =>
+                if (plugin.AutomationProvider is null)
+                    UiHelpers.SafeWrappedText("Enable GodMod or God Mod Companion with BossModReborn to run FrenRider.", UiHelpers.Yellow);
+                else if (plugin.IsWaitingForDuty)
+                    UiGui.TextColored(UiHelpers.Yellow, "Waiting for duty");
+                DrawDutyPanel(config);
+                ImGui.Separator();
+                DrawOperatorProfile(config);
+                ImGui.Separator();
+                DrawDashboard();
+                if (UiGui.CollapsingHeader("Chocobo"))
                 {
-                    // Run and activation originally belong to the main window's root.
-                    ImGuiP.PushOverrideID(actionRoot);
-                    try
-                    {
-                        MaterialSettings.Columns("##RunGroups", UiHelpers.Scale(330), () =>
-                        {
-                            var enabled = config.Enabled;
-                            if (UiGui.HeaderToggle("Run", ref enabled))
-                                plugin.ConfigManager.SetFrenRiderEnabled(enabled);
-                            NextButton(config.Enabled ? "Enabled" : "Disabled");
-                            UiHelpers.StatusPill(config.Enabled ? "Enabled" : "Disabled", config.Enabled ? UiHelpers.Green : UiHelpers.Grey);
-                            UiHelpers.AlignedRow("Fren", string.IsNullOrWhiteSpace(config.FrenName)
-                                ? UiText.T("No fren configured") : Disp(config.FrenName));
-                        }, () =>
-                        {
-                            UiGui.TextDisabled("Activation mode");
-                            if (UiGui.ActivationModeControls(config)) plugin.ConfigManager.SaveCurrentAccount();
-                        });
-                        if (plugin.AutomationProvider is null)
-                            UiGui.TextColored(UiHelpers.Yellow, "Enable GodMod or God Mod Companion with BossModReborn to run FrenRider.");
-                        else if (plugin.IsWaitingForDuty)
-                            UiGui.TextColored(UiHelpers.Yellow, "Waiting for duty");
-                    }
-                    finally { ImGui.PopID(); }
-                }, heading: false);
-                MaterialSettings.Columns("##OperatorDutyGroups", UiHelpers.Scale(390),
-                    () => Panel("Operator", MaterialIcon.Info, () => DrawOperatorProfile(config)),
-                    () => Panel("Duty / ADS / Exit", MaterialIcon.Return, () => DrawDutyPanel(config)));
-                Panel("Party", MaterialIcon.Table, DrawPartySummary);
-                Panel("Automation", MaterialIcon.Settings, () =>
-                {
-                    DrawAutomationStack();
-                    ImGui.Separator();
                     ImGuiP.PushOverrideID(actionRoot);
                     try { UiGui.DrawCompanionPurchases(plugin, config, mini: false); }
                     finally { ImGui.PopID(); }
-                });
-                ImGui.Indent(UiHelpers.Scale(2));
-                try { DrawDebugDetails(config); }
-                finally { ImGui.Unindent(UiHelpers.Scale(2)); }
-                ImGui.Dummy(UiHelpers.Scale(new Vector2(0, 8)));
+                }
+                DrawDebugDetails(config);
             }
         }
         finally { ImGui.EndChild(); }
@@ -197,16 +167,13 @@ public class MainWindow : Window, IDisposable
 
     public override void OnClose() => firstRunGuideOpen = false;
 
-    private void DrawFirstRunGuide()
+    private void DrawFirstRunGuide(bool requestFocus)
     {
         var title = UiText.T("Fren Rider · First run") + "###FrenRiderFirstRunGuide";
-        if (UiGui.Button("Guide", icon: MaterialIcon.Info))
-        {
-            firstRunGuideOpen = true;
-            ImGui.SetNextWindowFocus();
-        }
         if (!firstRunGuideOpen)
             return;
+        if (requestFocus)
+            ImGui.SetNextWindowFocus();
 
         var available = ImGui.GetMainViewport().WorkSize;
         ImGui.SetNextWindowSize(new Vector2(MathF.Min(UiHelpers.Scale(610), available.X * .9f),
@@ -238,7 +205,7 @@ public class MainWindow : Window, IDisposable
         var originalIdRoot = ImGui.GetID("");
         using var spacing = new MaterialStyleScope();
         spacing.Style(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, UiHelpers.Scale(plugin.Configuration.UiCompact ? 3 : 5)));
-        spacing.Style(ImGuiStyleVar.CellPadding, UiHelpers.Scale(new Vector2(FrenRiderPresentation.IsLcars ? 20 : 10, plugin.Configuration.UiCompact ? 6 : 8)));
+        spacing.Style(ImGuiStyleVar.CellPadding, UiHelpers.Scale(new Vector2(FrenRiderPresentation.IsLcars ? 16 : 6, plugin.Configuration.UiCompact ? 4 : 6)));
         if (!ImGui.BeginTable("##FrenRiderPanelBounds" + title, 1,
                 ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.PadOuterX)) return;
         try
@@ -260,7 +227,7 @@ public class MainWindow : Window, IDisposable
                 draw();
             }
             finally { ImGui.PopID(); }
-            var inset = UiHelpers.Scale(new Vector2(FrenRiderPresentation.IsLcars ? 16 : 8, plugin.Configuration.UiCompact ? 4 : 6));
+            var inset = UiHelpers.Scale(new Vector2(FrenRiderPresentation.IsLcars ? 12 : 4, plugin.Configuration.UiCompact ? 2 : 4));
             var max = new Vector2(min.X + width, ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y);
             ImGuiP.TablePushBackgroundChannel();
             try
@@ -271,8 +238,8 @@ public class MainWindow : Window, IDisposable
                     FrenRiderPresentation.DrawPanel(min - inset, max + inset, LcarsAccent(title), background: true);
                 else
                 {
-                    dl.AddRectFilled(min - inset, max + inset, MaterialCanvas.Color(c.SurfaceContainerLow), UiHelpers.Scale(6));
-                    dl.AddRect(min - inset, max + inset, MaterialCanvas.Color(c.OutlineVariant), UiHelpers.Scale(6));
+                    dl.AddRectFilled(min - inset, max + inset, MaterialCanvas.Color(c.SurfaceContainerLowest), UiHelpers.Scale(5));
+                    dl.AddRect(min - inset, max + inset, MaterialCanvas.Color(c.OutlineVariant), UiHelpers.Scale(5));
                 }
             }
             finally { ImGuiP.TablePopBackgroundChannel(); }
@@ -298,62 +265,27 @@ public class MainWindow : Window, IDisposable
 
     private void DrawTopBar(CharacterConfig config)
     {
-        var compact = plugin.Configuration.UiCompact;
-        var icon = plugin.OriginalIcon;
-        var imageMin = ImGui.GetCursorScreenPos();
-        var cyberpunk = FrenRiderPresentation.Style == FrenRiderUiStyle.Cyberpunk;
-        if (cyberpunk)
-        {
-            var markerSize = UiHelpers.Scale(new Vector2(10, compact ? 28 : 32));
-            var cut = UiHelpers.Scale(6);
-            ImGui.GetWindowDrawList().AddQuadFilled(imageMin, imageMin + new Vector2(markerSize.X, cut),
-                imageMin + markerSize, imageMin + new Vector2(0, markerSize.Y - cut),
-                MaterialCanvas.Color(MaterialTheme.Current.Colors.Primary));
-            ImGui.Dummy(UiHelpers.Scale(new Vector2(14, compact ? 28 : 32)));
-        }
-        else
-        {
-            MaterialCanvas.DrawImage(ImGui.GetWindowDrawList(), icon.Handle, icon.Size,
-                imageMin, imageMin + UiHelpers.Scale(new Vector2(compact ? 28 : 32)));
-            ImGui.Dummy(UiHelpers.Scale(new Vector2(compact ? 30 : 36, compact ? 28 : 32)));
-        }
-        if (!FrenRiderPresentation.IsLcars)
-        {
-            ImGui.SameLine();
-            using (UiText.Font(UiFontRole.Title)) MaterialText.Text(cyberpunk ? "FREN RIDER" : "Fren Rider");
-        }
-
+        var enabled = config.Enabled;
+        if (UiGui.HeaderToggle("Run", ref enabled, trackSize: new Vector2(34, 20)))
+            plugin.ConfigManager.SetFrenRiderEnabled(enabled);
+        var style = ImGui.GetStyle();
+        var activationWidth = MaterialText.Measure(UiText.T("Always on")).X + MaterialText.Measure(UiText.T("Duty only")).X
+            + 2 * (ImGui.GetFrameHeight() + style.ItemInnerSpacing.X) + style.ItemSpacing.X;
+        NextGroup(activationWidth / Math.Max(.01f, MaterialTheme.Metrics.Scale));
+        if (UiGui.ActivationModeControls(config, showHelp: false))
+            plugin.ConfigManager.SaveCurrentAccount();
+        NextButton("Raid Mode");
+        if (UiGui.Button("Raid Mode")) plugin.OpenRaidMode();
+        NextButton("Mini");
+        if (UiGui.Button("Mini")) plugin.ToggleMiniUi();
         NextButton("Settings");
         if (UiGui.Button("Settings", icon: MaterialIcon.Settings))
             plugin.ToggleConfigUi();
-
-        NextButton("Guide");
-        DrawFirstRunGuide();
-
         NextButton("Account");
         if (UiGui.Button("Account", icon: MaterialIcon.Person)) ImGui.OpenPopup("##FrenRiderAccountActions");
-
-        NextButton("Chocobo");
-        if (UiGui.Button("Chocobo", icon: MaterialIcon.Chocobo))
-            plugin.OpenChocoboSettings();
-
-        NextButton("Raid Mode");
-        if (UiGui.Button("Raid Mode"))
-            plugin.OpenRaidMode();
-
-        NextButton("Ko-fi");
-        if (UiGui.Button("Ko-fi", icon: MaterialIcon.Heart))
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "https://ko-fi.com/mcvaxius",
-                UseShellExecute = true
-            });
-        }
-
-        NextGroup(Math.Max(ImGui.GetFrameHeight(), MaterialControls.Metrics.Height) / Math.Max(.01f, MaterialTheme.Metrics.Scale));
-        if (UiGui.IconButton("Close", MaterialIcon.Close)) IsOpen = false;
-        UiGui.TextDisabled("A Dalamud plugin for FFXIV multiplayer follow/combat automation.");
+        NextButton("More");
+        if (UiGui.Button("More", display: "…")) ImGui.OpenPopup("##FrenRiderMoreActions");
+        if (ImGui.IsItemHovered()) UiGui.SetTooltip("More");
         var originalIdRoot = ImGui.GetID("");
         var accountWidth = Math.Max(UiHelpers.Scale(360),
             new[] { "All FR off", "All FR on", "Krangle", "DTR" }.Max(label => MaterialText.Measure(UiText.T(label)).X)
@@ -370,6 +302,38 @@ public class MainWindow : Window, IDisposable
             }
             finally { ImGui.EndPopup(); }
         }
+        var openGuide = false;
+        var fitWindow = false;
+        if (ImGui.BeginPopup("##FrenRiderMoreActions"))
+        {
+            try
+            {
+                if (UiGui.Button("Guide", icon: MaterialIcon.Info))
+                {
+                    openGuide = firstRunGuideOpen = true;
+                    ImGui.CloseCurrentPopup();
+                }
+                if (UiGui.Button("Chocobo", icon: MaterialIcon.Chocobo))
+                {
+                    plugin.OpenChocoboSettings();
+                    ImGui.CloseCurrentPopup();
+                }
+                if (UiGui.Button("Ko-fi", icon: MaterialIcon.Heart))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = "https://ko-fi.com/mcvaxius", UseShellExecute = true });
+                    ImGui.CloseCurrentPopup();
+                }
+                if (!plugin.Configuration.UiWindowsLocked && UiGui.Button("Fit window"))
+                {
+                    fitWindow = true;
+                    ImGui.CloseCurrentPopup();
+                }
+            }
+            finally { ImGui.EndPopup(); }
+        }
+        if (fitWindow)
+            ImGui.SetWindowSize(Vector2.Min(UiHelpers.Scale(DefaultSize), ImGui.GetMainViewport().WorkSize));
+        DrawFirstRunGuide(openGuide);
     }
 
     private void DrawAccountControls()
@@ -440,102 +404,58 @@ public class MainWindow : Window, IDisposable
 
     private void DrawOperatorProfile(CharacterConfig config)
     {
-        using var columnStyle = new MaterialStyleScope();
-        columnStyle.Style(ImGuiStyleVar.CellPadding, UiHelpers.Scale(new Vector2(2, 2)));
         var fren = plugin.FrenTracker.Fren;
         var account = plugin.ConfigManager.GetCurrentAccount();
         var visible = fren?.IsFound == true && fren.IsVisible;
-        var trackedName = fren is null ? "" : Disp(fren.Name)
+        var target = string.IsNullOrWhiteSpace(config.FrenName) ? UiText.T("No fren configured") : Disp(config.FrenName);
+        var trackedName = fren is null ? target : Disp(fren.Name)
             + (string.IsNullOrWhiteSpace(fren.ClassJobName) ? "" : $" [{fren.ClassJobName}]");
-        var tracking = fren is null ? UiText.T("Inactive") : fren.IsFound && fren.IsVisible
-            ? UiText.F("{0} / {1} / {2:F1}y", trackedName, UiText.T(fren.InParty ? "in party" : "not in party"), fren.Distance)
-            : fren.IsFound ? UiText.F("{0} in party but not visible", Disp(fren.Name)) : UiText.T("Fren not found");
-        var cells = new (string Label, string Value, Vector4? Color)[]
-        {
-            ("Character", GetLocalCharacterText(), null),
-            ("Account", account is null ? UiText.T("No account loaded") : Disp(account.AccountAlias), null),
-            ("Fren", string.IsNullOrWhiteSpace(config.FrenName) ? UiText.T("No fren configured") : Disp(config.FrenName), null),
-            ("Tracking", tracking, fren is null ? UiHelpers.Grey : visible ? UiHelpers.Green : fren.IsFound ? UiHelpers.Yellow : UiHelpers.Red),
-            ("Position", visible ? UiText.F("{0:F0} / {1:F0} / {2:F0}", fren!.Position.X, fren.Position.Y, fren.Position.Z) : "—", null),
-        };
-        if (FrenRiderPresentation.Style == FrenRiderUiStyle.Cyberpunk)
-        {
-            var c = MaterialTheme.Current.Colors;
-            columnStyle.Color(ImGuiCol.TableRowBg, FrenRiderPresentation.BackgroundFill(c.SurfaceContainerLowest));
-            columnStyle.Color(ImGuiCol.TableRowBgAlt, FrenRiderPresentation.BackgroundFill(c.SurfaceContainer));
-            var labelWidth = Math.Min(ImGui.GetContentRegionAvail().X * .38f,
-                cells.Max(cell => MaterialText.Measure(UiText.T(cell.Label)).X) + UiHelpers.Scale(12));
-            if (!ImGui.BeginTable("##OperatorFields", 2, ImGuiTableFlags.SizingStretchProp
-                    | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoSavedSettings)) return;
-            try
+        var tracking = fren is null ? $"{target} / {UiText.T("Inactive")}"
+            : visible ? UiText.F("{0} / {1} / {2:F1}y", trackedName, UiText.T(fren.InParty ? "in party" : "not in party"), fren.Distance)
+            : fren.IsFound ? UiText.F("{0} in party but not visible", trackedName) : $"{target} / {UiText.T("Fren not found")}";
+        var trackingColor = fren is null ? UiHelpers.Grey : visible ? UiHelpers.Green : fren.IsFound ? UiHelpers.Yellow : UiHelpers.Red;
+        var player = GetLocalCharacterText();
+        if (account is not null)
+            player += " / " + Disp(account.AccountAlias);
+
+        MaterialSettings.Columns("##FrenRiderOperatorSummary", UiHelpers.Scale(230),
+            () => UiHelpers.AlignedRow("Character", player, labelWidth: 80),
+            () =>
             {
-                ImGui.TableSetupColumn("##operator-label", ImGuiTableColumnFlags.WidthFixed, labelWidth);
-                ImGui.TableSetupColumn("##operator-value", ImGuiTableColumnFlags.WidthStretch);
-                foreach (var cell in cells)
-                {
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn(); UiGui.TextDisabled(cell.Label);
-                    ImGui.TableNextColumn(); UiHelpers.SafeWrappedText(cell.Value, cell.Color, localize: false);
-                }
-            }
-            finally { ImGui.EndTable(); }
-            return;
-        }
-        if (FrenRiderPresentation.Decorated)
-        {
-            var labelWidth = cells.Max(cell => MaterialText.Measure(UiText.T(cell.Label)).X) / Math.Max(.01f, MaterialTheme.Metrics.Scale) + 12;
-            foreach (var cell in cells) UiHelpers.AlignedRow(cell.Label, cell.Value, cell.Color, labelWidth);
-            return;
-        }
-        var columns = ImGui.GetContentRegionAvail().X >= UiHelpers.Scale(340) ? 2 : 1;
-        if (ImGui.BeginTable("##OperatorFields", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings))
-        {
-            try
-            {
-                for (var i = 0; i < 2; i++)
-                {
-                    ImGui.TableNextColumn();
-                    UiGui.TextDisabled(cells[i].Label);
-                    using (UiText.Font(UiFontRole.BodyStrong))
-                        UiHelpers.SafeWrappedText(cells[i].Value, localize: false);
-                }
-            }
-            finally { ImGui.EndTable(); }
-        }
-        UiGui.TextDisabled("Fren");
-        using (UiText.Font(UiFontRole.BodyStrong)) UiHelpers.SafeWrappedText(cells[2].Value, localize: false);
-        ImGui.Separator();
-        UiHelpers.AlignedRow("Tracking", cells[3].Value, cells[3].Color, 90);
-        ImGui.Separator();
-        UiHelpers.AlignedRow("Position", cells[4].Value, labelWidth: 90);
+                UiHelpers.AlignedRow("Tracking", tracking, trackingColor, 80);
+                if (visible && ImGui.IsItemHovered())
+                    MaterialText.SetTooltip(UiText.T("Position") + ": "
+                        + UiText.F("{0:F0} / {1:F0} / {2:F0}", fren!.Position.X, fren.Position.Y, fren.Position.Z));
+            }, divider: false);
     }
 
-    private void DrawFrenStatus(CharacterConfig config)
+    private void DrawDashboard()
     {
-        var tracker = plugin.FrenTracker;
-        var fren = tracker.Fren;
-        if (string.IsNullOrWhiteSpace(config.FrenName))
-            return;
-
-        if (fren == null)
+        if (ImGui.GetContentRegionAvail().X < UiHelpers.Scale(660))
         {
-            UiHelpers.AlignedRow("Tracking", "Inactive", UiHelpers.Grey);
+            Panel("Party", MaterialIcon.Table, DrawPartySummary);
+            Panel("Automation", MaterialIcon.Settings, DrawAutomationSummary);
             return;
         }
 
-        if (fren.IsFound && fren.IsVisible)
-        {
-            var jobInfo = string.IsNullOrWhiteSpace(fren.ClassJobName) ? "" : $" [{fren.ClassJobName}]";
-            var partyInfo = fren.InParty ? "in party" : "not in party";
-            UiHelpers.AlignedRow("Tracking", $"{Disp(fren.Name)}{jobInfo}, {partyInfo}, {fren.Distance:F1}y", UiHelpers.Green);
-            UiHelpers.AlignedRow("Position", $"{fren.Position.X:F0}, {fren.Position.Y:F0}, {fren.Position.Z:F0}");
+        if (!ImGui.BeginTable("##FrenRiderDashboard", 2, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings))
             return;
+        try
+        {
+            ImGui.TableSetupColumn("##party", ImGuiTableColumnFlags.WidthStretch, 1.6f);
+            ImGui.TableSetupColumn("##automation", ImGuiTableColumnFlags.WidthStretch, 1f);
+            ImGui.TableNextColumn();
+            Panel("Party", MaterialIcon.Table, DrawPartySummary);
+            ImGui.TableNextColumn();
+            Panel("Automation", MaterialIcon.Settings, DrawAutomationSummary);
         }
+        finally { ImGui.EndTable(); }
+    }
 
-        if (fren.IsFound)
-            UiHelpers.AlignedRow("Tracking", $"{Disp(fren.Name)} in party but not visible", UiHelpers.Yellow);
-        else
-            UiHelpers.AlignedRow("Tracking", "Fren not found", UiHelpers.Red);
+    private void DrawAutomationSummary()
+    {
+        var expanded = UiGui.CollapsingHeader("Status");
+        DrawAutomationStack(summary: !expanded);
     }
 
     private void DrawPartySummary()
@@ -558,33 +478,32 @@ public class MainWindow : Window, IDisposable
         var jobTextWidth = MaterialText.Measure(UiText.T("Job")).X;
         foreach (var member in plugin.FrenTracker.Party)
             jobTextWidth = Math.Max(jobTextWidth, MaterialText.Measure(member.ClassJobName).X);
-        var jobMinimum = UiHelpers.Scale(24) + ImGui.GetStyle().ItemSpacing.X + jobTextWidth + ImGui.GetStyle().CellPadding.X * 2;
+        var jobMinimum = UiHelpers.Scale(18) + ImGui.GetStyle().ItemSpacing.X + jobTextWidth + ImGui.GetStyle().CellPadding.X * 2;
         float distanceMinimum;
         using (UiText.Font(UiFontRole.BodyStrong))
-            distanceMinimum = Math.Max(UiHelpers.Scale(compact ? 136 : 130), MaterialText.Measure(UiText.T("Distance")).X + ImGui.GetStyle().CellPadding.X * 2);
-        var indexWidth = UiHelpers.Scale(compact ? 39 : 43);
-        var nameWeight = compact ? 1.67f : 1.77f;
-        var statusWeight = compact ? 1.135f : 1.16f;
-        var minimumWidth = Math.Max(UiHelpers.Scale(640), indexWidth + distanceMinimum + ImGui.GetStyle().CellPadding.X * 10
-            + MathF.Ceiling(Math.Max(jobMinimum, statusMinimum / statusWeight) * (nameWeight + 1 + statusWeight)));
-        var rowHeight = Math.Max(UiHelpers.Scale(compact ? 24 : 27), ImGui.GetTextLineHeight());
-        var height = MathF.Ceiling(ImGui.GetTextLineHeight() + ImGui.GetStyle().CellPadding.Y * 2
-            + Math.Max(1, plugin.FrenTracker.Party.Count) * rowHeight)
-            + (available < minimumWidth ? ImGui.GetStyle().ScrollbarSize : 0);
+            distanceMinimum = MaterialText.Measure(UiText.T("Distance")).X + UiHelpers.Scale(8);
+        var indexWidth = UiHelpers.Scale(20);
+        var minimumWidth = indexWidth + distanceMinimum + jobMinimum + statusMinimum
+            + UiHelpers.Scale(92) + ImGui.GetStyle().CellPadding.X * 10 + ImGui.GetStyle().ScrollbarSize;
+        var rowHeight = Math.Max(UiHelpers.Scale(compact ? 22 : 25), ImGui.GetTextLineHeight());
+        float headerHeight;
+        using (UiText.Font(UiFontRole.BodyStrong))
+            headerHeight = new[] { "#", "Name", "Job", "Status", "Distance" }
+                .Max(label => MaterialText.Measure(UiText.T(label)).Y) + ImGui.GetStyle().CellPadding.Y * 2;
+        var height = MathF.Ceiling(headerHeight + Math.Clamp(plugin.FrenTracker.Party.Count, 1, 4) * rowHeight)
+            + (available < minimumWidth ? ImGui.GetStyle().ScrollbarSize : 0) + 1;
         if (!ImGui.BeginTable("##FrenRiderParty", 5, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.ScrollX | ImGuiTableFlags.ScrollY | ImGuiTableFlags.PadOuterX,
                 new Vector2(available, height), Math.Max(available, minimumWidth))) return;
         try
         {
             ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, indexWidth);
-            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch, nameWeight);
-            ImGui.TableSetupColumn("Job", ImGuiTableColumnFlags.WidthStretch, 1);
-            ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthStretch, statusWeight);
+            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Job", ImGuiTableColumnFlags.WidthFixed, jobMinimum);
+            ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, statusMinimum);
             ImGui.TableSetupColumn("Distance", ImGuiTableColumnFlags.WidthFixed, distanceMinimum);
             ImGui.TableSetupScrollFreeze(0, 1);
             using (UiText.Font(UiFontRole.BodyStrong))
             {
-                var headerHeight = new[] { "#", "Name", "Job", "Status", "Distance" }
-                    .Select(label => MaterialText.Measure(UiText.T(label)).Y).Max() + ImGui.GetStyle().CellPadding.Y * 2;
                 ImGui.TableNextRow(ImGuiTableRowFlags.Headers, headerHeight);
                 for (var column = 0; column < ImGui.TableGetColumnCount(); column++)
                 {
@@ -615,8 +534,8 @@ public class MainWindow : Window, IDisposable
                     ImGui.TableNextColumn();
                     if (member.ClassJobId != 0)
                     {
-                        FrenRiderPresentation.Job(ImGui.GetCursorScreenPos(), UiHelpers.Scale(24), member.ClassJobId);
-                        ImGui.Dummy(UiHelpers.Scale(new Vector2(24)));
+                        FrenRiderPresentation.Job(ImGui.GetCursorScreenPos(), UiHelpers.Scale(18), member.ClassJobId);
+                        ImGui.Dummy(UiHelpers.Scale(new Vector2(18)));
                         ImGui.SameLine();
                     }
                     UiHelpers.SafeWrappedText(string.IsNullOrWhiteSpace(member.ClassJobName) ? "—" : member.ClassJobName, localize: false);
@@ -640,9 +559,8 @@ public class MainWindow : Window, IDisposable
         finally { ImGui.EndTable(); }
     }
 
-    private void DrawAutomationStack()
+    private void DrawAutomationStack(bool summary)
     {
-        var compact = plugin.Configuration.UiCompact;
         using var tightRows = MaterialTable.PushTightRows();
         var follow = plugin.FollowService;
         var mount = plugin.MountService;
@@ -673,6 +591,8 @@ public class MainWindow : Window, IDisposable
                 buddyTime > 0 ? UiHelpers.Green : UiHelpers.Grey));
         }
         if (plugin.FormationService.IsActive) rows.Add(("Formation", UiText.F("Slot {0}", plugin.FormationService.AssignedSlot), UiHelpers.Blue));
+        if (summary)
+            rows.RemoveAll(row => row.Label is not ("Follow" or "Mount" or "Combat" or "Food" or "Companion"));
         var labelWidth = rows.Max(row => MaterialText.Measure(UiText.T(row.Label)).X) + UiHelpers.Scale(4);
         var fieldWidth = Math.Max(1, ImGui.GetContentRegionAvail().X);
         var columns = fieldWidth >= Math.Max(UiHelpers.Scale(720), labelWidth * 2 + UiHelpers.Scale(420)) ? 4 : 2;
@@ -772,6 +692,19 @@ public class MainWindow : Window, IDisposable
                 : config.LeaveWhenAllLeft
                     ? UiText.T("FrenRider: leave when party leaves")
                     : UiText.T("No automatic exit");
+        if (ImGui.GetContentRegionAvail().X >= UiHelpers.Scale(620))
+        {
+            if (!ImGui.BeginTable("##FrenRiderDutySummary", 3, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings))
+                return;
+            try
+            {
+                ImGui.TableNextColumn(); UiHelpers.SafeWrappedText(ads.StatusText, adsColor);
+                ImGui.TableNextColumn(); UiHelpers.SafeWrappedText(zoneText, UiHelpers.Grey);
+                ImGui.TableNextColumn(); UiHelpers.SafeWrappedText(exitMethod, config.UseAdsLeaveAfterAdsDuty ? UiHelpers.Blue : UiHelpers.Grey);
+            }
+            finally { ImGui.EndTable(); }
+            return;
+        }
         var labelWidth = new[] { "Zone", "ADS", "Exit method" }.Max(label => MaterialText.Measure(UiText.T(label)).X)
             + UiHelpers.Scale(4);
         if (!ImGui.BeginTable("##DutyFields", 2, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.BordersInnerH

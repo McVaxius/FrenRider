@@ -46,7 +46,7 @@ internal static class UiGui
         finally { ImGui.EndTable(); }
         ImGui.Dummy(UiHelpers.Scale(new Vector2(0, compact ? 4 : 6)));
     }
-    internal static bool ActivationModeControls(CharacterConfig config)
+    internal static bool ActivationModeControls(CharacterConfig config, bool showHelp = true)
     {
         var changed = false;
         var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
@@ -64,7 +64,7 @@ internal static class UiGui
             config.ActivationMode = FrenRiderActivationMode.DutyOnly;
             changed = true;
         }
-        if (config.ActivationMode == FrenRiderActivationMode.AlwaysOn)
+        if (showHelp && config.ActivationMode == FrenRiderActivationMode.AlwaysOn)
             TextDisabled("On applies inside and outside duties.");
         return changed;
     }

@@ -1,3 +1,8 @@
+2026-12-26 - 4.1.0.50 - Compact main window testing
+
+- **Updated the main window.** Run, activation mode, Raid Mode, Mini, Settings, and Account share the top bar. Duty, party, and automation status fit into a smaller window.
+- **Moved secondary controls out of the way.** Open the Status, Chocobo, or Compact debug sections for details. If your existing window is still large, open **… → Fit window**.
+
 2026-12-25 - 4.1.0.49 - Dependency update
 
 - **Updated ECommons to 3.2.1.15.** The bundled dependency uses the current ClientStructs placeholder signature.

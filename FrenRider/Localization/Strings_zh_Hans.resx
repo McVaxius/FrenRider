@@ -3429,4 +3429,13 @@
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>需要使用由 FrenRider 管理的兼容 BossMod 循环预设。</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>??</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>??</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>??????</value>
+  </data>
 </root>

@@ -3440,4 +3440,13 @@
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>इसके लिए FrenRider द्वारा प्रबंधित एक संगत BossMod रोटेशन प्रीसेट चाहिए।</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>????</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>????</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>????? ?? ???? ???????? ????</value>
+  </data>
 </root>

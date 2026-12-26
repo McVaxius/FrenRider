@@ -3534,4 +3534,13 @@ Açık: aşağıdaki BossMod ön ayarlarını herhangi bir rotasyon sağlayıcı
   <data name="Requires a compatible BossMod rotation preset managed by FrenRider." xml:space="preserve">
     <value>FrenRider tarafından yönetilen uyumlu bir BossMod rotasyon hazır ayarı gerekir.</value>
   </data>
+  <data name="Mini" xml:space="preserve">
+    <value>Mini</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Di?er</value>
+  </data>
+  <data name="Fit window" xml:space="preserve">
+    <value>Pencereyi s??d?r</value>
+  </data>
 </root>
