@@ -2058,15 +2058,14 @@ public partial class CombatService
         var nativeSuppressed = false;
         try
         {
-            var providers = Plugin.PluginInterface.InstalledPlugins.Where(provider => provider.IsLoaded
-                && provider.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
-            if (providers.Length == 1 && providers[0].InternalName is "GodMod" or "BossModReborn" or "GmcBossMod")
+            var providers = BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(Plugin.PluginInterface);
+            if (providers.Length == 1 && providers[0].InternalName != "BossMod")
             {
-                var before = BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(providers[0], out _, out _);
+                var before = BossModExternalAutomationSnapshotProvider.FindBossModInstance(Plugin.PluginInterface, providers[0], out _, out _);
                 var runtimeSuppressed = plugin.AutorotIpcService.DisableOwnedBossModRuntime();
                 var state = new BossModExternalAutomationSnapshotProvider(Plugin.PluginInterface, Plugin.Log)
                     .Capture(plugin.ConfigManager.CurrentAccountId, plugin.ConfigManager.ActiveCharacterKey);
-                var after = BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(providers[0], out _, out _);
+                var after = BossModExternalAutomationSnapshotProvider.FindBossModInstance(Plugin.PluginInterface, providers[0], out _, out _);
                 var nativeState = providers[0].InternalName == "GodMod" ? state.GodMod : state.Bmr;
                 nativeSuppressed = bmrStoppedSynchronously && runtimeSuppressed && nativeState?.IsAvailable == true && nativeState.AiActive == false
                                    && before is not null && ReferenceEquals(before, after);
@@ -2090,12 +2089,11 @@ public partial class CombatService
         {
             var rotationProvider = GetBossModPresetProvider(GetSelectedRotationPluginName(plugin.ConfigManager.GetActiveConfig()));
             if (!AutorotIpcService.IsNativeBossModProvider(rotationProvider)) return false;
-            var providers = Plugin.PluginInterface.InstalledPlugins.Where(provider => provider.IsLoaded
-                && provider.InternalName is "GodMod" or "BossModReborn" or "GmcBossMod" or "BossMod").ToArray();
+            var providers = BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(Plugin.PluginInterface);
             if (providers.Length != 1 || (rotationProvider == "GodMod"
                     ? providers[0].InternalName != "GodMod"
-                    : providers[0].InternalName is not ("BossModReborn" or "GmcBossMod"))) return false;
-            if (BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(providers[0], out var assembly, out _) is null)
+                    : !BossModExternalAutomationSnapshotProvider.IsRebornHost(providers[0].InternalName))) return false;
+            if (BossModExternalAutomationSnapshotProvider.FindBossModInstance(Plugin.PluginInterface, providers[0], out var assembly, out _) is null)
                 return false;
             var type = assembly!.GetType("BossMod.AI.AIManager");
             var manager = type?.GetField("Instance", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);

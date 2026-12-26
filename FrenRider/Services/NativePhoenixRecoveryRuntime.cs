@@ -197,12 +197,11 @@ internal sealed unsafe class NativePhoenixRecoveryRuntime : IPhoenixRecoveryRunt
     {
         const BindingFlags staticMembers = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const BindingFlags instanceMembers = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        foreach (var exposed in Plugin.PluginInterface.InstalledPlugins.Where(p => p.IsLoaded
-            && p.InternalName is "GodMod" or "BossMod" or "BossModReborn" or "GmcBossMod"))
+        foreach (var exposed in BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(Plugin.PluginInterface))
         {
             try
             {
-                var instance = BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(exposed, out var assembly, out _);
+                var instance = BossModExternalAutomationSnapshotProvider.FindBossModInstance(Plugin.PluginInterface, exposed, out var assembly, out _);
                 var service = assembly?.GetType("BossMod.Service");
                 var root = service?.GetProperty("Config", staticMembers)?.GetValue(null)
                     ?? service?.GetField("Config", staticMembers)?.GetValue(null);

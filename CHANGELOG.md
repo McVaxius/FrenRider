@@ -1,6 +1,6 @@
 Unreleased
 
-- Support the God Mod Companion Backend for automatic rotation, movement and preset controls.
+- Support the combat backend bundled in God Mod Companion for rotation, movement and preset controls.
 
 2026-12-25 - 4.1.0.49 - Dependency update
 

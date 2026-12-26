@@ -500,13 +500,40 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
     private const BindingFlags StaticMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
     private const string AiConfigType = "BossMod.AI.AIConfig";
 
-    private static readonly BossModTarget[] Targets =
+    internal const string BundledHost = "BMRVariantLoader";
+
+    internal static bool IsRebornHost(string? name) => name is "BossModReborn" or "GmcBossMod" or BundledHost;
+
+    internal static IExposedPlugin[] LoadedBossModHosts(IDalamudPluginInterface ipc)
     {
-        new("BossModReborn", "BMR"),
-        new("GmcBossMod", "BMR"),
-        new("BossMod", "VBM"),
-        new("GodMod", "GodMod"),
-    };
+        var loaded = ipc.InstalledPlugins.Where(plugin => plugin.IsLoaded).ToArray();
+        var standalone = loaded.Where(plugin => plugin.InternalName is "GodMod" or "BossMod" or "BossModReborn" or "GmcBossMod").ToArray();
+        return standalone.Length != 0 || GetBundledInstance(ipc) == null
+            ? standalone
+            : loaded.Where(plugin => plugin.InternalName == BundledHost).ToArray();
+    }
+
+    private static object? GetBundledInstance(IDalamudPluginInterface ipc)
+    {
+        try
+        {
+            var call = ipc.GetIpcSubscriber<object?>("BMRVariantLoader.Suite.GetBundledBackend.v1");
+            return call.HasFunction ? call.InvokeFunc() : null;
+        }
+        catch { return null; }
+    }
+
+    internal static object? FindBossModInstance(IDalamudPluginInterface ipc, IExposedPlugin plugin,
+        out Assembly? assembly, out string failure)
+    {
+        if (plugin.InternalName != BundledHost)
+            return FindLivePluginInstance(plugin, out assembly, out failure);
+
+        var instance = GetBundledInstance(ipc);
+        assembly = instance?.GetType().Assembly;
+        failure = instance == null ? "The bundled combat backend is unavailable." : string.Empty;
+        return instance;
+    }
 
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly IPluginLog log;
@@ -519,11 +546,12 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
 
     public ExternalAutomationSnapshot Capture(string accountId, string characterKey)
     {
-        var bmr = CaptureBossMod(Targets[0]);
-        var vbm = CaptureBossMod(Targets[1]);
+        var hosts = LoadedBossModHosts(pluginInterface);
+        var bmr = CaptureBossMod(hosts.FirstOrDefault(plugin => IsRebornHost(plugin.InternalName)), "BMR");
+        var vbm = CaptureBossMod(hosts.FirstOrDefault(plugin => plugin.InternalName == "BossMod"), "VBM");
         var cbt = CbtAutomationSnapshot.Unavailable("live AutoFollow read unavailable");
         return new ExternalAutomationSnapshot(accountId, characterKey, bmr, vbm, cbt, DateTimeOffset.UtcNow)
-            { GodMod = CaptureBossMod(Targets[2]) };
+            { GodMod = CaptureBossMod(hosts.FirstOrDefault(plugin => plugin.InternalName == "GodMod"), "GodMod") };
     }
 
     internal static IExposedPlugin? FindLoadedBossModProvider(IEnumerable<IExposedPlugin> plugins, string internalName)
@@ -532,15 +560,14 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
         return loaded.FirstOrDefault(plugin => string.Equals(plugin.InternalName, internalName, StringComparison.OrdinalIgnoreCase));
     }
 
-    private BossModAutomationSnapshot CaptureBossMod(BossModTarget target)
+    private BossModAutomationSnapshot CaptureBossMod(IExposedPlugin? exposed, string label)
     {
         try
         {
-            var exposed = FindLoadedBossModProvider(pluginInterface.InstalledPlugins, target.InternalName);
             if (exposed == null)
                 return BossModAutomationSnapshot.Unavailable("not loaded");
 
-            var liveInstance = FindLivePluginInstance(exposed, out var liveAssembly, out var discoveryFailure);
+            var liveInstance = FindBossModInstance(pluginInterface, exposed, out var liveAssembly, out var discoveryFailure);
             if (liveInstance == null || liveAssembly == null)
                 return BossModAutomationSnapshot.Unavailable($"live instance discovery failed: {discoveryFailure}");
 
@@ -558,7 +585,7 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
 
             return new BossModAutomationSnapshot(
                 true,
-                target.InternalName == "BossMod" ? TryGetBool(configNode, "Enabled") : TryGetAiActive(liveAssembly),
+                exposed.InternalName == "BossMod" ? TryGetBool(configNode, "Enabled") : TryGetAiActive(liveAssembly),
                 TryGetBool(configNode, "ForbidMovement"),
                 TryGetBool(configNode, "FollowOutOfCombat"),
                 TryGetBool(configNode, "FollowDuringCombat"),
@@ -570,7 +597,7 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
         catch (Exception ex)
         {
             var message = UnwrapMessage(ex);
-            log.Warning($"[ExternalCleanup] Failed to capture {target.Label}: {message}");
+            log.Warning($"[ExternalCleanup] Failed to capture {label}: {message}");
             return BossModAutomationSnapshot.Unavailable(message);
         }
     }
@@ -769,5 +796,5 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
         return ex.Message;
     }
 
-    private sealed record BossModTarget(string InternalName, string Label);
+
 }

@@ -27,6 +27,7 @@ public sealed class BossModActionTweaksService
     {
         new("BossModReborn", "BMR"),
         new("GmcBossMod", "BMR"),
+        new(BossModExternalAutomationSnapshotProvider.BundledHost, "BMR"),
         new("BossMod", "VBM"),
         new("GodMod", "GodMod"),
     };
@@ -180,10 +181,11 @@ public sealed class BossModActionTweaksService
     {
         try
         {
-            var exposed = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(pluginInterface.InstalledPlugins, internalName);
+            var hosts = rsr ? pluginInterface.InstalledPlugins : BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(pluginInterface);
+            var exposed = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(hosts, internalName);
             if (exposed == null)
                 return null;
-            var instance = BossModExternalAutomationSnapshotProvider.FindLivePluginInstance(exposed, out var assembly, out _);
+            var instance = BossModExternalAutomationSnapshotProvider.FindBossModInstance(pluginInterface, exposed, out var assembly, out _);
             if (instance == null || assembly == null)
                 return null;
 
@@ -218,11 +220,12 @@ public sealed class BossModActionTweaksService
     {
         try
         {
-            var exposed = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(pluginInterface.InstalledPlugins, target.InternalName);
+            var hosts = BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(pluginInterface);
+            var exposed = BossModExternalAutomationSnapshotProvider.FindLoadedBossModProvider(hosts, target.InternalName);
             if (exposed == null)
                 return new(target.Label, ApplyOutcome.NotLoaded, string.Empty);
 
-            var liveAssembly = FindLivePluginAssembly(exposed, out var discoveryFailure);
+            BossModExternalAutomationSnapshotProvider.FindBossModInstance(pluginInterface, exposed, out var liveAssembly, out var discoveryFailure);
             if (liveAssembly == null)
                 return new(target.Label, ApplyOutcome.Failed, $"plugin is loaded, but live instance discovery failed: {discoveryFailure}");
 
@@ -271,117 +274,6 @@ public sealed class BossModActionTweaksService
             ? new("RSR", ApplyOutcome.Applied, string.Empty)
             : new("RSR", ApplyOutcome.Unavailable, string.Empty);
 
-    // Modern BossMod entrypoints may use IAsyncDalamudPlugin or HostedPlugin, so resolve through Dalamud's live wrapper.
-    private static Assembly? FindLivePluginAssembly(IExposedPlugin exposed, out string failure)
-    {
-        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var localPlugin = FindLocalPlugin(exposed, exposed.GetType().Assembly, depth: 4, visited);
-        if (localPlugin == null)
-        {
-            failure = "Dalamud LocalPlugin wrapper was not reachable from IExposedPlugin";
-            return null;
-        }
-
-        var instance = GetInstanceMember(localPlugin, "instance");
-        if (instance == null)
-        {
-            failure = "Dalamud LocalPlugin had no live instance";
-            return null;
-        }
-
-        if (GetInstanceMember(localPlugin, "Assembly") is not Assembly assembly)
-        {
-            failure = "Dalamud LocalPlugin had no live assembly";
-            return null;
-        }
-
-        if (!ReferenceEquals(instance.GetType().Assembly, assembly))
-        {
-            failure = "Dalamud LocalPlugin instance and assembly did not match";
-            return null;
-        }
-
-        if (assembly.GetType("BossMod.Service") == null)
-        {
-            failure = "BossMod.Service was not found in the live plugin assembly";
-            return null;
-        }
-
-        failure = string.Empty;
-        return assembly;
-    }
-
-    private static object? FindLocalPlugin(object root, Assembly dalamudAssembly, int depth, HashSet<object> visited)
-    {
-        if (IsLocalPlugin(root.GetType()))
-            return root;
-
-        if (depth <= 0 || !visited.Add(root))
-            return null;
-
-        foreach (var value in EnumerateMemberValues(root))
-        {
-            if (value == null || value.GetType().Assembly != dalamudAssembly)
-                continue;
-
-            var found = FindLocalPlugin(value, dalamudAssembly, depth - 1, visited);
-            if (found != null)
-                return found;
-        }
-
-        return null;
-    }
-
-    private static bool IsLocalPlugin(Type type)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            if (string.Equals(current.FullName, "Dalamud.Plugin.Internal.Types.LocalPlugin", StringComparison.Ordinal))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static IEnumerable<object?> EnumerateMemberValues(object root)
-    {
-        for (var type = root.GetType(); type != null; type = type.BaseType)
-        {
-            foreach (var field in type.GetFields(InstanceMembers | BindingFlags.DeclaredOnly))
-            {
-                object? value;
-                try
-                {
-                    value = field.GetValue(root);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                yield return value;
-            }
-
-            foreach (var property in type.GetProperties(InstanceMembers | BindingFlags.DeclaredOnly))
-            {
-                if (property.GetIndexParameters().Length != 0)
-                    continue;
-
-                object? value;
-                try
-                {
-                    value = property.GetValue(root);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                yield return value;
-            }
-        }
-    }
-
     private static object? GetStaticMember(Type type, string name)
     {
         var property = type.GetProperty(name, StaticMembers);
@@ -411,7 +303,7 @@ public sealed class BossModActionTweaksService
     {
         // Both forks share these channels. Reflection remains the existing path
         // when the channel cannot be attributed to exactly this provider.
-        var loaded = ipc.InstalledPlugins.Where(p => p.IsLoaded && p.InternalName is "GodMod" or "BossMod" or "BossModReborn" or "GmcBossMod").ToArray();
+        var loaded = BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(ipc);
         if (loaded.Length != 1 || loaded[0].InternalName != internalName)
             return null;
         var args = new List<string> { configName, SettingField, enabled ? "true" : "false" };
