@@ -3438,4 +3438,13 @@ Activé : utilisez les préréglages BossMod ci-dessous avec tout fournisseur de
   <data name="Fit window" xml:space="preserve">
     <value>Ajuster la fen?tre</value>
   </data>
+  <data name="Edit filter" xml:space="preserve">
+    <value>Modifier le filtre</value>
+  </data>
+  <data name="Compatible preset required" xml:space="preserve">
+    <value>Préréglage compatible requis</value>
+  </data>
+  <data name="Target {0}" xml:space="preserve">
+    <value>Cible {0}</value>
+  </data>
 </root>

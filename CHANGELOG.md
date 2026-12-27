@@ -1,3 +1,8 @@
+2026-12-26 - 4.4.0.0 - Mini and Automation settings
+
+- **Updated Automation settings.** Select Loot & Equipment, Food, Repair, Desynthesis, Idle Behavior, Maintenance, or Debug directly. The selected group uses the settings pane and the group buttons wrap when space is limited.
+- **Updated Fren Rider Mini.** Run and Raid Mode share space, and MAGIA appears before the Eureka target filter. Use Edit filter to open the filter fields. Companion purchases show their stock targets beside a smaller stop control.
+
 2026-12-26 - 4.3.0.0 - Combat setup guidance
 
 - **Updated combat setup.** Run points to God Mod Companion when a combat provider is missing. GMC includes the Boss Mod Reborn backend for rotations, movement and presets.

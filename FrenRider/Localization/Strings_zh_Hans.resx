@@ -3438,4 +3438,13 @@
   <data name="Fit window" xml:space="preserve">
     <value>??????</value>
   </data>
+  <data name="Edit filter" xml:space="preserve">
+    <value>编辑筛选器</value>
+  </data>
+  <data name="Compatible preset required" xml:space="preserve">
+    <value>需要兼容的预设</value>
+  </data>
+  <data name="Target {0}" xml:space="preserve">
+    <value>目标 {0}</value>
+  </data>
 </root>

@@ -3449,4 +3449,13 @@
   <data name="Fit window" xml:space="preserve">
     <value>????? ?? ???? ???????? ????</value>
   </data>
+  <data name="Edit filter" xml:space="preserve">
+    <value>फ़िल्टर संपादित करें</value>
+  </data>
+  <data name="Compatible preset required" xml:space="preserve">
+    <value>संगत प्रीसेट आवश्यक है</value>
+  </data>
+  <data name="Target {0}" xml:space="preserve">
+    <value>लक्ष्य {0}</value>
+  </data>
 </root>

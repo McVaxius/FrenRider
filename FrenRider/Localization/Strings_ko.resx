@@ -3438,4 +3438,13 @@
   <data name="Fit window" xml:space="preserve">
     <value>? ?? ???</value>
   </data>
+  <data name="Edit filter" xml:space="preserve">
+    <value>필터 편집</value>
+  </data>
+  <data name="Compatible preset required" xml:space="preserve">
+    <value>호환 프리셋 필요</value>
+  </data>
+  <data name="Target {0}" xml:space="preserve">
+    <value>목표 {0}</value>
+  </data>
 </root>

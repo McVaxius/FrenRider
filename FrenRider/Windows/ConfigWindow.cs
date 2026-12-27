@@ -27,6 +27,9 @@ public partial class ConfigWindow : Window, IDisposable
 
     private string currentTab = "Profile";
     private string currentPage = "Profile";
+    private int automationSection;
+    private static readonly string[] AutomationSections =
+        { "Loot & Equipment", "Food", "Repair", "Desynthesis", "Idle Behavior", "Maintenance", "Debug" };
     private static readonly string[] SettingsPages = { "Profile", "Follow", "Combat", "Limit Break", "Duty / ADS / Exit",
         "Recovery", "Automation", "Chocobo", "Window appearance", "UI / About" };
     private string editingAccountId = "";
@@ -2501,53 +2504,66 @@ public partial class ConfigWindow : Window, IDisposable
 
     private void DrawAutomationTab(CharacterConfig config)
     {
+        BackfillLegacyFoodSelection(config);
         using (UiText.Font(UiFontRole.PluginName)) UiGui.Text("Automation");
-        var isArcanist = Plugin.ObjectTable?.LocalPlayer?.ClassJob.RowId == JobStoneEquipService.ArcanistClassId;
-        var minimumWidth = isArcanist
-            ? UiGui.SettingsMinimum("Equip job stone for current class", "Arcanist job preference", "Idle Ticks Before Action")
-            : UiGui.SettingsMinimum("Equip job stone for current class", "Idle Ticks Before Action");
-        MaterialSettings.Columns("##AutomationGroups", minimumWidth, () =>
+        using (MaterialControls.Push(MaterialControlContext.Toolbar))
         {
-            UiGui.LcarsPanel("##AutomationSection0", () =>
+            var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+            var spacing = ImGui.GetStyle().ItemSpacing.X;
+            for (var section = 0; section < AutomationSections.Length; section++)
             {
-                UiGui.SettingsSection("Loot & Equipment", "Loot Type");
-                DrawLootSection(config);
-                DrawEquipmentSection(config, isArcanist);
-            }, 0);
-            UiGui.LcarsPanel("##AutomationSection1", () =>
-            {
-                UiGui.SettingsSection("Food", "Food");
-                DrawFoodSection(config);
-            }, 1);
-            UiGui.LcarsPanel("##AutomationSection2", () =>
-            {
-                UiGui.SettingsSection("Repair", "Repair Mode", "Repair City", "Repair At");
-                DrawRepairSection(config);
-            }, 2);
-            UiGui.LcarsPanel("##AutomationSection3", () =>
-            {
-                UiGui.SettingsSection("Desynthesis");
-                DrawDesynthesisSection(config);
-            }, 0);
-        }, () =>
+                var name = AutomationSections[section];
+                var caption = UiText.T(name);
+                var width = MaterialText.Measure(caption).X + MaterialControls.Metrics.Padding.X * 2;
+                if (section > 0 && ImGui.GetItemRectMax().X + spacing + width <= right)
+                    ImGui.SameLine();
+                var variant = section == automationSection ? MaterialButtonVariant.Tonal : MaterialButtonVariant.Outlined;
+                if (MaterialButton.Draw("##AutomationGroup" + name, caption, variant))
+                {
+                    automationSection = section;
+                    MaterialLcars.Feedback(true);
+                    ImGui.SetScrollY(0);
+                }
+            }
+        }
+
+        var title = AutomationSections[automationSection];
+        UiGui.LcarsPanel("##AutomationSection" + automationSection, () =>
         {
-            UiGui.LcarsPanel("##AutomationSection4", () =>
+            switch (automationSection)
             {
-                UiGui.SettingsSection("Idle Behavior", "Idle Mode", "List Source", "Idle Ticks Before Action");
-                DrawIdleBehaviorSection(config);
-            }, 1);
-            UiGui.LcarsPanel("##AutomationSection5", () =>
-            {
-                UiGui.SettingsSection("Maintenance", "Update Interval");
-                DrawAutoDiscardSection(config);
-                DrawAutorotSection(config);
-            }, 2);
-            UiGui.LcarsPanel("##AutomationSection6", () =>
-            {
-                UiGui.SettingsSection("Debug", "Echo Messages");
-                DrawDebugLoggingSection(config);
-            }, 0);
-        });
+                case 0:
+                    UiGui.SettingsSection(title, "Loot Type");
+                    DrawLootSection(config);
+                    DrawEquipmentSection(config, Plugin.ObjectTable?.LocalPlayer?.ClassJob.RowId == JobStoneEquipService.ArcanistClassId);
+                    break;
+                case 1:
+                    UiGui.SettingsSection(title, "Food");
+                    DrawFoodSection(config);
+                    break;
+                case 2:
+                    UiGui.SettingsSection(title, "Repair Mode", "Repair City", "Repair At");
+                    DrawRepairSection(config);
+                    break;
+                case 3:
+                    UiGui.SettingsSection(title);
+                    DrawDesynthesisSection(config);
+                    break;
+                case 4:
+                    UiGui.SettingsSection(title, "Idle Mode", "List Source", "Idle Ticks Before Action");
+                    DrawIdleBehaviorSection(config);
+                    break;
+                case 5:
+                    UiGui.SettingsSection(title, "Update Interval");
+                    DrawAutoDiscardSection(config);
+                    DrawAutorotSection(config);
+                    break;
+                case 6:
+                    UiGui.SettingsSection(title, "Echo Messages");
+                    DrawDebugLoggingSection(config);
+                    break;
+            }
+        }, automationSection % 3);
     }
 
     private void DrawEquipmentSection(CharacterConfig config, bool isArcanist)
@@ -2621,8 +2637,6 @@ public partial class ConfigWindow : Window, IDisposable
 
     private void DrawFoodSection(CharacterConfig config)
     {
-        BackfillLegacyFoodSelection(config);
-
         var foodId = config.FeedMeItemId;
         var foodName = config.FeedMeItem;
         using (UiGui.SettingRow("Food"))

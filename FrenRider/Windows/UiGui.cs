@@ -203,6 +203,16 @@ internal static class UiGui
         var foodLabel = UiText.T("BUY FOOD") + " · " + foodCount;
         var stopLabel = UiText.T("Stop companion purchasing");
 
+        var padding = ImGui.GetStyle().FramePadding.X * 2;
+        var iconWidth = ImGui.GetTextLineHeight() + UiHelpers.Scale(8);
+        var gap = ImGui.GetStyle().ItemSpacing.X;
+        var stopWidth = Math.Max(ImGui.GetFrameHeight(), MaterialControls.Metrics.Height);
+        var greensTarget = UiText.F("Target {0}", config.ChocoboGreensStockTarget);
+        var foodTarget = UiText.F("Target {0}", config.ChocoboFoodStockTarget);
+        var greensWidth = Math.Max(MaterialText.Measure(greensTarget).X, MaterialText.Measure(greensLabel).X + iconWidth + padding);
+        var foodWidth = Math.Max(MaterialText.Measure(foodTarget).X, MaterialText.Measure(foodLabel).X + iconWidth + padding);
+        var inline = mini && greensWidth + foodWidth + stopWidth + 2 * gap <= ImGui.GetContentRegionAvail().X;
+        if (inline) ImGui.BeginGroup();
         ImGui.BeginDisabled(!available);
         try
         {
@@ -210,7 +220,15 @@ internal static class UiGui
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 MaterialText.SetTooltip(UiText.T("BUY GREENS") + "\n" + UiText.F("Gysahl Greens: {0}", greensCount)
                     + "\n" + UiText.T("Gysahl Greens stock target") + ": " + config.ChocoboGreensStockTarget);
-            ContinuePurchaseAction(foodLabel, icon: true);
+            if (inline)
+            {
+                MaterialText.TextDisabled(greensTarget);
+                ImGui.Dummy(new Vector2(greensWidth, 0));
+                ImGui.EndGroup();
+                ImGui.SameLine();
+                ImGui.BeginGroup();
+            }
+            else ContinuePurchaseAction(foodLabel, icon: true);
             if (Button("BUY FOOD", display: foodLabel, icon: MaterialIcon.Utensils)) plugin.PurchaseChocoboFoodNow();
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 MaterialText.SetTooltip(UiText.T("BUY FOOD") + "\n" + UiText.F("Selected food: {0} | NQ stock: {1} | Target: {2}",
@@ -219,10 +237,18 @@ internal static class UiGui
                     + "\n" + UiText.T("Buying companion food from Vath requires beast tribe progression through The Naming of Vath. Purchase is unavailable until the vendor is unlocked."));
         }
         finally { ImGui.EndDisabled(); }
-        ContinuePurchaseAction(stopLabel, icon: true);
-        if (Button("Stop companion purchasing", icon: MaterialIcon.Stop)) plugin.StopChocoboPurchasing();
+        if (inline)
+        {
+            MaterialText.TextDisabled(foodTarget);
+            ImGui.EndGroup();
+            ImGui.SameLine();
+        }
+        else ContinuePurchaseAction(mini ? "" : stopLabel, icon: true);
+        if (mini ? IconButton("Stop companion purchasing", MaterialIcon.Stop)
+                 : Button("Stop companion purchasing", icon: MaterialIcon.Stop))
+            plugin.StopChocoboPurchasing();
         if (ImGui.IsItemHovered()) MaterialText.SetTooltip(stopLabel + "\n" + UiText.T(plugin.ChocoboPurchaseStatus));
-        if (mini) TextDisabled(UiText.T("Gysahl Greens stock target") + ": " + config.ChocoboGreensStockTarget
+        if (mini && !inline) TextDisabled(UiText.T("Gysahl Greens stock target") + ": " + config.ChocoboGreensStockTarget
             + " · " + UiText.T("Companion food stock target") + ": " + config.ChocoboFoodStockTarget);
     }
 

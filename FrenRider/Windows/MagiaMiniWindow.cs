@@ -123,25 +123,14 @@ public sealed class MagiaMiniWindow : Window, IDisposable
     private void DrawContent()
     {
         var config = plugin.ConfigManager.GetActiveConfig();
-        var compact = plugin.Configuration.UiCompact;
         if (FrenRiderPresentation.IsLcars)
         {
             using (UiText.Font(UiFontRole.Title)) FrenRiderPresentation.LcarsHeader("FREN RIDER");
         }
-        else
-        {
-            var icon = plugin.OriginalIcon;
-            var imageMin = ImGui.GetCursorScreenPos();
-            var brandSize = UiHelpers.Scale(compact ? 26 : 30);
-            MaterialCanvas.DrawImage(ImGui.GetWindowDrawList(), icon.Handle, icon.Size, imageMin, imageMin + new Vector2(brandSize));
-            ImGui.Dummy(new Vector2(brandSize));
-            ImGui.SameLine();
-            using (UiText.Font(UiFontRole.Title)) UiGui.Text("Fren Rider");
-        }
         UiGui.LcarsPanel("##FrenRiderMiniRunFrame", () => DrawRunControls(config));
-        UiGui.LcarsPanel("##FrenRiderMiniTargetFilter", DrawTargetFilter, 2);
         if (IsEurekaTerritory(plugin.ZoneService.TerritoryId))
             UiGui.LcarsPanel("##FrenRiderMiniMagiaFrame", DrawMagiaControls, 2);
+        UiGui.LcarsPanel("##FrenRiderMiniTargetFilter", DrawTargetFilter, 2);
         if (!FrenRiderPresentation.IsLcars) ImGui.Separator();
         UiGui.LcarsPanel("##FrenRiderMiniCompanionFrame", () => UiGui.DrawCompanionPurchases(plugin, config, mini: true), 1);
         if (FrenRiderPresentation.IsLcars) FrenRiderPresentation.LcarsFooter(UiText.T("Fren Rider Mini"));
@@ -150,14 +139,17 @@ public sealed class MagiaMiniWindow : Window, IDisposable
     private void DrawRunControls(CharacterConfig config)
     {
         var enabled = config.Enabled;
-        if (UiGui.HeaderToggle("FrenRider", ref enabled, display: UiText.T("Run")))
+        var track = new Vector2(36, 22);
+        if (UiGui.HeaderToggle("FrenRider", ref enabled, trackSize: track, display: UiText.T("Run")))
             plugin.ConfigManager.SetFrenRiderEnabled(enabled);
         var status = plugin.IsWaitingForDuty ? UiHelpers.Yellow : enabled ? UiHelpers.Green : UiHelpers.Grey;
         ContinueButton(enabled ? "ON" : "OFF", 0);
         UiHelpers.StatusPill(enabled ? "ON" : "OFF", status,
             plugin.IsWaitingForDuty ? "Waiting for duty" : null);
         var raidEnabled = plugin.RaidModeService.IsEnabled;
-        if (UiGui.HeaderToggle("RaidMode", ref raidEnabled, display: UiText.T("Raid Mode")))
+        ContinueButton("Raid Mode", Math.Max(MaterialText.Measure("RaidMode").X,
+            MaterialText.Measure(UiText.T("Raid Mode")).X) + UiHelpers.Scale(44));
+        if (UiGui.HeaderToggle("RaidMode", ref raidEnabled, trackSize: track, display: UiText.T("Raid Mode")))
         {
             if (raidEnabled) plugin.OpenRaidMode();
             else plugin.RaidModeService.Disable();
@@ -189,18 +181,48 @@ public sealed class MagiaMiniWindow : Window, IDisposable
             effective = manager.GetEffectiveAutomaticTargetFilter(global);
         }
 
-        UiGui.TextDisabled(saved.AutomaticTargetFilterMode == AutomaticTargetFilterMode.Inherit
-            ? "Using global default" : "Using character override");
-        AutomaticTargetFilterUi.DrawAvailability(effective.Enabled, plugin.CombatService.AutomaticTargetFilterAvailable);
+        const string popup = "##miniTargetFilterEditor";
         if (effective.Enabled)
         {
-            var edited = AutomaticTargetFilterUi.DrawFields(effective);
-            if (edited != effective)
+            ContinueButton("Edit filter", 0);
+            if (UiGui.Button("Edit filter")) ImGui.OpenPopup(popup);
+
+            var width = Math.Max(UiHelpers.Scale(324),
+                MaterialText.Measure(UiText.T("Maximum target range (yalms)")).X + UiHelpers.Scale(144));
+            ImGui.SetNextWindowSize(new Vector2(width, 0), ImGuiCond.Always);
+            if (ImGui.BeginPopup(popup))
             {
-                saved.AutomaticTargetFilter = edited;
-                saved.AutomaticTargetFilterMode = AutomaticTargetFilterMode.Custom;
-                changed = true;
+                try
+                {
+                    UiGui.SettingsSection("Automatic target filter");
+                    var edited = AutomaticTargetFilterUi.DrawFields(effective);
+                    if (edited != effective)
+                    {
+                        saved.AutomaticTargetFilter = edited;
+                        saved.AutomaticTargetFilterMode = AutomaticTargetFilterMode.Custom;
+                        changed = true;
+                    }
+                    if (!plugin.CombatService.AutomaticTargetFilterAvailable)
+                        UiGui.TextWrapped("Requires a compatible BossMod rotation preset managed by FrenRider.");
+                }
+                finally { ImGui.EndPopup(); }
             }
+        }
+
+        var source = saved.AutomaticTargetFilterMode == AutomaticTargetFilterMode.Inherit
+            ? "Using global default" : "Using character override";
+        if (effective.Enabled && !plugin.CombatService.AutomaticTargetFilterAvailable)
+        {
+            UiGui.TextDisabled(source);
+            ContinueButton("Compatible preset required", 0);
+            UiGui.TextColored(UiHelpers.Yellow, "Compatible preset required");
+            if (ImGui.IsItemHovered())
+                UiGui.SetTooltip("Requires a compatible BossMod rotation preset managed by FrenRider.");
+        }
+        else
+        {
+            ContinueButton(source, 0);
+            UiGui.TextDisabled(source);
         }
 
         if (changed)
@@ -209,12 +231,18 @@ public sealed class MagiaMiniWindow : Window, IDisposable
 
     private void DrawMagiaControls()
     {
-        UiGui.SettingsSection("MAGIA");
         using var actionFont = UiText.Font(UiFontRole.Action);
         var labelWidth = Math.Max(MaterialText.Measure(UiText.T("Attack")).X,
             Math.Max(MaterialText.Measure(UiText.T("Defense")).X, MaterialText.Measure(UiText.T("Off")).X));
-        var size = new Vector2(Math.Max(labelWidth + ImGui.GetStyle().FramePadding.X * 2,
-            (ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X * 2) / 3), 0);
+        var gap = ImGui.GetStyle().ItemSpacing.X;
+        var minWidth = labelWidth + ImGui.GetStyle().FramePadding.X * 2;
+        var labelBlock = MaterialText.Measure(UiText.T("MAGIA")).X + gap;
+        var available = ImGui.GetContentRegionAvail().X;
+        var inline = available >= labelBlock + 3 * minWidth + 2 * gap;
+        ImGui.AlignTextToFramePadding();
+        UiGui.TextUnformatted("MAGIA");
+        if (inline) ImGui.SameLine();
+        var size = new Vector2(Math.Max(minWidth, (ImGui.GetContentRegionAvail().X - 2 * gap) / 3), 0);
         var colors = MaterialTheme.Current.Colors;
         using (var attackStyle = new MaterialStyleScope())
         {
