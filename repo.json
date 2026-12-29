@@ -15,11 +15,11 @@
       "mount"
     ],
     "RepoUrl": "https://github.com/McVaxius/FrenRider",
-    "AssemblyVersion": "4.4.0.1",
+    "AssemblyVersion": "4.4.0.2",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.1/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.1/latest.zip",
-    "DownloadLinkTesting": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.1/latest.zip",
+    "DownloadLinkInstall": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.2/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.2/latest.zip",
+    "DownloadLinkTesting": "https://github.com/McVaxius/FrenRider/releases/download/v4.4.0.2/latest.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
     "LoadPriority": 0
