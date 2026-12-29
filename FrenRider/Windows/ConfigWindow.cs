@@ -1937,7 +1937,7 @@ public partial class ConfigWindow : Window, IDisposable
                         config.RotationPlugin = RotationPluginIds[rotPlugin];
                         SaveEditingAccount();
                     }
-                    HelpMarker("Which rotation automation plugin to use.\nGODMOD: GodMod (default; must be loaded)\nBMR: BossModReborn\nVBM: VanillaBossMod\nRSR: RotationSolver Reborn\nWRATH: Wrath\nDAEDALUS: Daedalus\nGodMod does not fall back to BMR when missing.");
+                    HelpMarker("Which rotation automation plugin to use.\nGODMOD: GodMod, or the BossModReborn backend bundled with God Mod Companion when GodMod is absent\nBMR: BossModReborn\nVBM: VanillaBossMod\nRSR: RotationSolver Reborn\nWRATH: Wrath\nDAEDALUS: Daedalus");
                     DrawDefaultSettingSyncButton("Rotation Plugin");
                 }
 

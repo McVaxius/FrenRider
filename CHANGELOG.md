@@ -1,3 +1,7 @@
+2026-12-29 - 4.4.0.1 - God Mod Companion detection
+
+- **Fixed God Mod Companion detection.** When GodMod is absent, Fren Rider routes combat through the BossMod Reborn backend bundled with God Mod Companion. Existing GodMod selections work with that setup.
+
 2026-12-26 - 4.4.0.0 - Mini and Automation settings
 
 - **Updated Automation settings.** Select Loot & Equipment, Food, Repair, Desynthesis, Idle Behavior, Maintenance, or Debug directly. The selected group uses the settings pane and the group buttons wrap when space is limited.

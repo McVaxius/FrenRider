@@ -508,9 +508,16 @@ public sealed class BossModExternalAutomationSnapshotProvider : IExternalAutomat
     {
         var loaded = ipc.InstalledPlugins.Where(plugin => plugin.IsLoaded).ToArray();
         var standalone = loaded.Where(plugin => plugin.InternalName is "GodMod" or "BossMod" or "BossModReborn" or "GmcBossMod").ToArray();
-        return standalone.Length != 0 || GetBundledInstance(ipc) == null
-            ? standalone
-            : loaded.Where(plugin => plugin.InternalName == BundledHost).ToArray();
+        var companion = loaded.FirstOrDefault(plugin => plugin.InternalName == BundledHost);
+        // GMC can publish a Reborn discovery alias. Its IPC identifies the actual bundled instance.
+        if (companion is not null && (standalone.Length == 0
+            || standalone is [{ InternalName: "BossModReborn", Name: "Boss Mod Reborn (GMC)" }])
+            && GetBundledInstance(ipc) is not null)
+        {
+            return [companion];
+        }
+
+        return standalone;
     }
 
     private static object? GetBundledInstance(IDalamudPluginInterface ipc)

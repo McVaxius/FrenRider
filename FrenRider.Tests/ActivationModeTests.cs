@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin;
+using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
 using FrenRider.IPC;
 using FrenRider.Models;
@@ -493,6 +494,47 @@ public sealed class ActivationModeTests
                     StringComparison.OrdinalIgnoreCase)) throw new IOException("Unexpected synthetic test directory.");
             directory.Delete(true);
         }
+    }
+
+    [Theory]
+    [InlineData(false, true, "BMRVariantLoader", "BMR")]
+    [InlineData(false, false, "BossModReborn", "BMR")]
+    [InlineData(true, false, "GodMod", "GodMod")]
+    public void ReadsTheActualCombatHostInsteadOfGmcsRebornAlias(
+        bool godModLoaded, bool bundledBackendReady, string expectedHost, string expectedProvider)
+    {
+        static IExposedPlugin Loaded(string name, string? displayName = null) => Proxy<IExposedPlugin>((method, _) => method.Name switch
+        {
+            "get_InternalName" => name,
+            "get_Name" => displayName ?? name,
+            "get_IsLoaded" => true,
+            _ => null,
+        });
+
+        var provider = godModLoaded ? Loaded("GodMod")
+            : Loaded("BossModReborn", bundledBackendReady ? "Boss Mod Reborn (GMC)" : null);
+        IExposedPlugin[] installed = [Loaded("BMRVariantLoader"), provider];
+        var bundledBackend = new object();
+        var subscriber = Proxy<ICallGateSubscriber<object?>>((method, _) => method.Name switch
+        {
+            "get_HasFunction" => true,
+            "InvokeFunc" => bundledBackendReady ? bundledBackend : null,
+            _ => null,
+        });
+        var ipc = Proxy<IDalamudPluginInterface>((method, args) => method.Name switch
+        {
+            "get_InstalledPlugins" => installed,
+            "GetIpcSubscriber" when args?[0] is "BMRVariantLoader.Suite.GetBundledBackend.v1" => subscriber,
+            _ => null,
+        });
+
+        var host = Assert.Single(BossModExternalAutomationSnapshotProvider.LoadedBossModHosts(ipc));
+        Assert.Equal(expectedHost, host.InternalName);
+        if (bundledBackendReady)
+            Assert.Same(bundledBackend, BossModExternalAutomationSnapshotProvider.FindBossModInstance(ipc, host, out _, out _));
+
+        using var service = new AutorotIpcService(ipc, Proxy<IPluginLog>((_, _) => null));
+        Assert.Equal(expectedProvider, service.ReadAutomationProvider());
     }
 
     private static IDalamudPluginInterface PluginInterfaceWithGodMod()
