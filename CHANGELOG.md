@@ -1,3 +1,7 @@
+2026-12-29 - 4.4.0.2 - Combat backend status
+
+- **Fixed misleading combat setup status.** The Rotation settings identify which backend is available. Choose **GodMod / GMC** for GodMod or the BossMod Reborn backend bundled with God Mod Companion. Casting status shows the providers that responded or need attention.
+
 2026-12-29 - 4.4.0.1 - God Mod Companion detection
 
 - **Fixed God Mod Companion detection.** When GodMod is absent, Fren Rider routes combat through the BossMod Reborn backend bundled with God Mod Companion. Existing GodMod selections work with that setup.

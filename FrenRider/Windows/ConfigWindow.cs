@@ -81,7 +81,7 @@ public partial class ConfigWindow : Window, IDisposable
     private static readonly string[] ChocoboSkillTrees = { "Defender", "Attacker", "Healer" };
     private static readonly string[] ChocoboSkillPriorityLabels = { "First skill tree", "Second skill tree (optional)", "Third skill tree (optional)" };
     private static readonly string[] ClingTypes = { "NavMesh", "Visland", "BossMod Follow", "Vanilla Follow" };
-    private static readonly string[] RotationPlugins = { "BMR", "DAEDALUS", "GODMOD", "RSR", "VBM", "WRATH" };
+    private static readonly string[] RotationPlugins = { "BMR", "DAEDALUS", "GodMod / GMC", "RSR", "VBM", "WRATH" };
     // Keep saved plugin IDs stable while displaying names alphabetically.
     private static readonly int[] RotationPluginIds = { 0, 4, 5, 2, 1, 3 };
     private static readonly string[] DaedalusTargetModes = { "None", "Focus", "Split", "Kill Adds" };
@@ -1905,6 +1905,7 @@ public partial class ConfigWindow : Window, IDisposable
 
     private void DrawCombatTab(CharacterConfig config)
     {
+        var activeBackend = plugin.AutomationProvider;
         using (UiText.Font(UiFontRole.PluginName)) UiGui.Text("Combat");
         UiGui.LcarsPanel("##CombatEffectiveRotation", () =>
         {
@@ -1914,6 +1915,10 @@ public partial class ConfigWindow : Window, IDisposable
                     plugin.CombatService.GetConfiguredRotationProvider(activeConfig),
                     UiText.T(plugin.ZoneService.CurrentZone == ZoneType.Foray ? "Foray" : "Normal")));
             }
+            if (activeBackend == "BMR")
+                UiGui.TextDisabled("Combat backend: God Mod Companion (BossMod Reborn)");
+            else if (activeBackend == "GodMod")
+                UiGui.TextDisabled("Combat backend: GodMod");
             if (IsDefaultConfigSelected())
                 UiGui.TextWrapped("DEFAULT CONFIG is a template. Combat uses the active character profile.");
             else if (editingAccountId == configManager.CurrentAccountId && configManager.HasTemporaryProfile &&
@@ -1937,7 +1942,7 @@ public partial class ConfigWindow : Window, IDisposable
                         config.RotationPlugin = RotationPluginIds[rotPlugin];
                         SaveEditingAccount();
                     }
-                    HelpMarker("Which rotation automation plugin to use.\nGODMOD: GodMod, or the BossModReborn backend bundled with God Mod Companion when GodMod is absent\nBMR: BossModReborn\nVBM: VanillaBossMod\nRSR: RotationSolver Reborn\nWRATH: Wrath\nDAEDALUS: Daedalus");
+                    HelpMarker("Which rotation automation plugin to use.\nGodMod / GMC: GodMod, or the BossModReborn backend bundled with God Mod Companion when GodMod is absent\nBMR: BossModReborn\nVBM: VanillaBossMod\nRSR: RotationSolver Reborn\nWRATH: Wrath\nDAEDALUS: Daedalus");
                     DrawDefaultSettingSyncButton("Rotation Plugin");
                 }
 
@@ -2055,11 +2060,11 @@ public partial class ConfigWindow : Window, IDisposable
                         configuration.Save();
                         plugin.BossModActionTweaksService.ApplyDontMoveWhileCasting(dontMoveWhileCasting);
                     }
-                    HelpMarker("Global setting. On plugin load and whenever it changes, applies casting movement lock to currently loaded BMR, VBM, and RSR plugins.");
+                    HelpMarker("Global setting. On plugin load and whenever it changes, applies casting movement lock to loaded combat providers, including God Mod Companion.");
 
                 }
                 var actionTweaks = plugin.BossModActionTweaksService;
-                if (actionTweaks.HasResult)
+                if (actionTweaks.HasResult && (!actionTweaks.HasNotLoadedTargets || activeBackend is null))
                 {
                     var statusColor = actionTweaks.HasFailures
                         ? UiHelpers.Red

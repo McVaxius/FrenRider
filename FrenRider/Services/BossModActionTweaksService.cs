@@ -27,7 +27,7 @@ public sealed class BossModActionTweaksService
     {
         new("BossModReborn", "BMR"),
         new("GmcBossMod", "BMR"),
-        new(BossModExternalAutomationSnapshotProvider.BundledHost, "BMR"),
+        new(BossModExternalAutomationSnapshotProvider.BundledHost, "God Mod Companion"),
         new("BossMod", "VBM"),
         new("GodMod", "GodMod"),
     };
@@ -97,14 +97,17 @@ public sealed class BossModActionTweaksService
 
         HasResult = true;
         HasFailures = results.Any(result => result.Outcome == ApplyOutcome.Failed);
-        HasNotLoadedTargets = results.Any(result =>
+        HasNotLoadedTargets = results.All(result =>
             result.Outcome is ApplyOutcome.NotLoaded or ApplyOutcome.Unavailable);
-        StatusText = string.Join("; ", results.Select(result => $"{result.Label}: {FormatOutcome(result.Outcome)}"));
+        StatusText = HasNotLoadedTargets ? "No casting movement provider is available." : string.Join("; ", results
+            .Where(result => result.Outcome is not (ApplyOutcome.NotLoaded or ApplyOutcome.Unavailable))
+            .Select(result => $"{result.Label}: {FormatOutcome(result.Outcome)}"));
 
         foreach (var result in results.Where(result => result.Outcome == ApplyOutcome.Failed))
             log.Warning($"[BossMod ActionTweaks] {result.Label} failed: {result.Detail}");
 
-        log.Information($"[BossMod ActionTweaks] PreventMovingWhileCasting={enabled}: {StatusText}");
+        var diagnostics = string.Join("; ", results.Select(result => $"{result.Label}: {FormatOutcome(result.Outcome)}"));
+        log.Information($"[BossMod ActionTweaks] PreventMovingWhileCasting={enabled}: {diagnostics}");
     }
 
     internal void OnErrorToast(ref SeString message, ref bool isHandled)

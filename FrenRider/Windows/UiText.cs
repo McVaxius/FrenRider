@@ -182,13 +182,12 @@ internal sealed class UiText : IDisposable
     private static string? TryActionOutcomes(string value)
     {
         var pieces = value.Split("; ", StringSplitOptions.None);
-        var labels = new[] { "BMR", "VBM", "RSR" };
-        if (pieces.Length != labels.Length) return null;
-        for (var index = 0; index < labels.Length; index++)
+        for (var index = 0; index < pieces.Length; index++)
         {
-            var prefix = labels[index] + ": ";
-            if (!pieces[index].StartsWith(prefix, StringComparison.Ordinal)) return null;
-            var outcome = pieces[index][prefix.Length..];
+            var separator = pieces[index].IndexOf(": ", StringComparison.Ordinal);
+            if (separator < 0 || pieces[index][..separator] is not ("BMR" or "VBM" or "RSR" or "GodMod" or "God Mod Companion")) return null;
+            var prefix = pieces[index][..(separator + 2)];
+            var outcome = pieces[index][(separator + 2)..];
             if (outcome is not ("applied" or "already set" or "not loaded" or "unavailable" or "failed")) return null;
             pieces[index] = prefix + T(outcome);
         }
