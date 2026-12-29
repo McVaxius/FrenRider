@@ -36,6 +36,7 @@ public partial class CombatService
     private bool dutyOnlyRotationHeld;
     private string dutyOnlyHeldProvider = string.Empty;
     private string? adsPausedRotationProvider;
+    private bool adsGodModAiYielded;
     private long lastRotationToggleMs;
     private int lastActivePluginIdx = -1;
     private long pendingCombatSettingsRefreshMs;
@@ -113,6 +114,7 @@ public partial class CombatService
         dutyOnlyRotationHeld = false;
         dutyOnlyHeldProvider = string.Empty;
         adsPausedRotationProvider = null;
+        adsGodModAiYielded = false;
         mountedRotationSuppressed = false;
         mountedSuppressedPluginName = string.Empty;
         wrathAutoActive = false;
@@ -293,6 +295,15 @@ public partial class CombatService
         {
             BootstrapFrenRiderDutyCombat(config, inCombat);
             return;
+        }
+
+        if (ready && !mountedOrMounting && selectedProvider == "GodMod" && config.BossModAI != 1
+            && (adsGodModAiYielded || authorityDecision.Authority == DutyCombatAuthority.FrenRider && dutyCombatAuthorityPolicy.FrenRiderBootstrapComplete)
+            && adsGodModAiYielded != ShouldYieldGodModApproach())
+        {
+            adsGodModAiYielded = ShouldYieldGodModApproach();
+            if (!ApplyConfiguredBossModAiState(config, selectedProvider, "ADS movement handoff"))
+                Plugin.Log.Warning($"Combat: ADS movement handoff could not be confirmed. {plugin.AutorotIpcService.LastStatus}");
         }
 
         if (plugin.AutomationService.IsUtilityGateActive)
@@ -1893,6 +1904,15 @@ public partial class CombatService
                 && !plugin.AutorotIpcService.ApplyOwnedAutomaticTargeting(command => TrySendCommand(command)))
                 return false;
         }
+        if (pluginName == "GodMod" && bossModAi != 1 && ShouldYieldGodModApproach())
+        {
+            if (!SendCommand("/gmai forbidactions off")
+                || !plugin.AutorotIpcService.YieldGodModMovementToAds(commandSender ?? (command => Plugin.CommandManager.ProcessCommand(command))))
+                return false;
+            adsGodModAiYielded = true;
+            Plugin.Log.Information($"Combat: God Mod autorotation retained while ADS owns the approach after {reason}.");
+            return targetingRestored;
+        }
         var optionalBmrOffAbsent = bossModAi == 1 && (pluginName is "RSR" or "WRATH" or "DAEDALUS")
             && plugin.AutorotIpcService.IsBmrAbsent();
         foreach (var command in commands)
@@ -1903,9 +1923,14 @@ public partial class CombatService
                 return false;
         }
 
+        if (pluginName == "GodMod")
+            adsGodModAiYielded = false;
         Plugin.Log.Information($"Combat: BossMod AI {DescribeBossModAiSetting(bossModAi)} for {pluginName} after {reason}");
         return targetingRestored;
     }
+
+    private bool ShouldYieldGodModApproach()
+        => !Plugin.Condition[ConditionFlag.InCombat] && plugin.AdsIntegrationService.ShouldPauseDutySystems;
 
     internal static string[] BuildBossModAiCommands(int bossModAI, string pluginName,
         bool interactionVbmPauseActive = false, bool dragonNeckCombat = false,

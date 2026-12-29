@@ -1,3 +1,7 @@
+2026-12-29 - 4.4.0.4 - God Mod movement handoff
+
+- **Fixed God Mod movement while ADS approaches an objective.** FrenRider keeps the selected combat preset active while ADS moves and gives movement back to God Mod when combat begins.
+
 2026-12-29 - 4.4.0.3 - Optional combat commands
 
 - **Fixed repeated missing `/rotation` and `/cbt` messages.** Fren Rider checks that Rotation Solver Reborn or Automaton is loaded and that its command is registered before dispatch.

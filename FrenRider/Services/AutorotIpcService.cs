@@ -1385,6 +1385,40 @@ public class AutorotIpcService : IDisposable
         => ownedIdentity.Provider == provider && ownedSettings?.OwnedRuntime is { ForceDisabled: false }
             && PauseOwnedBossMod(sendCommand);
 
+    internal bool YieldGodModMovementToAds(Func<string, bool> sendCommand)
+    {
+        const string provider = "GodMod";
+        if (ownedIdentity.Provider != provider || !TryReadOwnedBossModSettings(out var before)
+            || before.Runtime is not { } preset || before.AiEnabled is null
+            || !ownedSettings!.CanChangeAi(before))
+            return false;
+        if (before.AiEnabled == false)
+            return ownedSettings.CanChangeRuntime(before);
+        // The native AI clears the active preset at idle while retaining its
+        // selected preset. Bring that exact owned preset into the ADS approach.
+        var idle = !preset.ForceDisabled && preset.Names.Count == 0
+            && before is { StoredSelectorReadable: true, StoredAiSelector: { } selector }
+            && ownedSettings.OwnsEnabledAiPreset(selector)
+            && ownedSettings.OwnedRuntime is { ForceDisabled: false, Names.Count: 1 } selected
+            && selected.Names[0] == selector;
+        if (!idle && !ownedSettings.CanChangeRuntime(before))
+            return false;
+        var desired = idle ? ownedSettings.OwnedRuntime! : preset;
+        if (!SendBossModAiCommand("/gmai off", sendCommand)
+            || !TryReadOwnedBossModSettings(out var after) || after.AiEnabled != false)
+            return false;
+        if (BossModRuntimePresetState.Matches(after.Runtime, desired))
+            return true;
+        // God Mod releases its own preset when its mover stops. Keep the same
+        // preset running as autorotation so ADS can approach and pull.
+        if (!(idle && BossModRuntimePresetState.Matches(after.Runtime, preset) || ownedSettings!.CanChangeRuntime(after))
+            || !WriteRuntimePreset(provider, desired)
+            || !TryReadOwnedBossModSettings(out var restored) || !BossModRuntimePresetState.Matches(restored.Runtime, desired))
+            return false;
+        ownedSettings!.OwnRuntime(desired);
+        return true;
+    }
+
     internal bool PauseOwnedBossMod(Func<string, bool> sendCommand)
     {
         // No owned session means there is no native state for us to pause.
