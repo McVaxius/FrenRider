@@ -8,6 +8,21 @@ namespace FrenRider.Tests;
 public sealed class CombatServiceBossModAiCommandTests
 {
     [Theory]
+    [InlineData("/rotation cancel", null, "/rotation", false)]
+    [InlineData("/rotation cancel", "RotationSolver", null, false)]
+    [InlineData("/rotation cancel", "RotationSolver", "/rotation", true)]
+    [InlineData("/rotation auto", "Automaton", "/rotation", false)]
+    [InlineData("/cbt", null, "/cbt", false)]
+    [InlineData("/cbt disable AutoFollow", "Automaton", null, false)]
+    [InlineData("/cbt disable AutoFollow", "Automaton", "/cbt", true)]
+    [InlineData("/cbt enable AutoFollow", "RotationSolver", "/cbt", false)]
+    [InlineData("/bmrai off", null, null, true)]
+    public void OptionalChatCommandsRequireTheirLoadedPluginAndRegisteredCommand(
+        string command, string? loadedPlugin, string? registeredCommand, bool expected)
+        => Assert.Equal(expected, GameHelpers.CanDispatchChatCommand(command,
+            name => name == loadedPlugin, name => name == registeredCommand));
+
+    [Theory]
     [InlineData(true, "VBM", true, false, false, true)]
     [InlineData(true, "BMR", true, false, false, false)]
     [InlineData(true, "GodMod", true, false, false, false)]

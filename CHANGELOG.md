@@ -1,3 +1,7 @@
+2026-12-29 - 4.4.0.3 - Optional combat commands
+
+- **Fixed repeated missing `/rotation` and `/cbt` messages.** Fren Rider checks that Rotation Solver Reborn or Automaton is loaded and that its command is registered before dispatch.
+
 2026-12-29 - 4.4.0.2 - Combat backend status
 
 - **Fixed misleading combat setup status.** The Rotation settings identify which backend is available. Choose **GodMod / GMC** for GodMod or the BossMod Reborn backend bundled with God Mod Companion. Casting status shows the providers that responded or need attention.

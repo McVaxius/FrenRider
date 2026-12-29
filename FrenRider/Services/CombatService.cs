@@ -1,11 +1,8 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using FFXIVClientStructs.FFXIV.Client.System.String;
-using FFXIVClientStructs.FFXIV.Client.UI;
 using FrenRider.Models;
 using Lumina.Excel.Sheets;
 
@@ -2307,32 +2304,11 @@ public partial class CombatService
         => plugin.AutorotIpcService.SendBossModAiCommand(command, value => TrySendCommand(value, allowWhileSuppressed),
             GetBossModPresetProvider(GetSelectedRotationPluginName(plugin.ConfigManager.GetActiveConfig())));
 
-    private unsafe bool TrySendCommand(string command, bool allowWhileSuppressed = false)
+    private bool TrySendCommand(string command, bool allowWhileSuppressed = false)
     {
         if (ShouldSuppressFrenRiderCombatCommands && !allowWhileSuppressed)
             return false;
-        if (commandSender is not null)
-            return commandSender(command);
-
-        try
-        {
-            var uiModule = UIModule.Instance();
-            if (uiModule == null)
-            {
-                Plugin.Log.Error($"Combat command failed [{command}]: UIModule is null");
-                return false;
-            }
-
-            var bytes = Encoding.UTF8.GetBytes(command);
-            var utf8String = Utf8String.FromSequence(bytes);
-            uiModule->ProcessChatBoxEntry(utf8String, nint.Zero);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Error($"Combat command failed [{command}]: {ex.Message}");
-            return false;
-        }
+        return commandSender?.Invoke(command) ?? GameHelpers.SendChatCommand(command, "Combat");
     }
 
     private static bool ShouldApplyPreset(string value)

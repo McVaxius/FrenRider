@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Text;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -1052,6 +1053,24 @@ public static class GameHelpers
         }
     }
 
+    internal static bool CanDispatchChatCommand(string command, Func<string, bool> isPluginLoaded,
+        Func<string, bool> isCommandRegistered)
+    {
+        var commandName = GetChatCommandName(command);
+        if (commandName.Equals("/rotation", StringComparison.OrdinalIgnoreCase))
+            return isPluginLoaded("RotationSolver") && isCommandRegistered("/rotation");
+        if (commandName.Equals("/cbt", StringComparison.OrdinalIgnoreCase))
+            return isPluginLoaded("Automaton") && isCommandRegistered("/cbt");
+        return true;
+    }
+
+    private static ReadOnlySpan<char> GetChatCommandName(string command)
+    {
+        var name = command.AsSpan().TrimStart();
+        var argumentStart = name.IndexOfAny(' ', '\t');
+        return argumentStart >= 0 ? name[..argumentStart] : name;
+    }
+
     /// <summary>
     /// Send a slash command through the game chat path.
     /// </summary>
@@ -1059,6 +1078,16 @@ public static class GameHelpers
     {
         try
         {
+            if (!CanDispatchChatCommand(command,
+                    static internalName => Plugin.PluginInterface.InstalledPlugins.Any(plugin =>
+                        plugin.IsLoaded && plugin.InternalName == internalName),
+                    static commandName => Plugin.CommandManager.Commands.ContainsKey(commandName)))
+                return false;
+
+            var name = GetChatCommandName(command);
+            if (name.Equals("/rotation", StringComparison.OrdinalIgnoreCase) || name.Equals("/cbt", StringComparison.OrdinalIgnoreCase))
+                return Plugin.CommandManager.ProcessCommand(command.TrimStart());
+
             var uiModule = UIModule.Instance();
             if (uiModule == null)
             {
