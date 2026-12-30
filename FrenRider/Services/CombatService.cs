@@ -1893,8 +1893,19 @@ public partial class CombatService
         if (!targetingRestored && bossModAi != 1)
             return false;
 
+        bool SendGodModCommand(string command)
+            => !ShouldSuppressFrenRiderCombatCommands && (commandSender?.Invoke(command) ?? Plugin.CommandManager.ProcessCommand(command));
+
         plugin.CaptureExternalAutomationSnapshot("BossMod AI state change");
-        if (bossModAi != 1 && (pluginName is "BMR" or "GodMod" or "VBM")
+        var yieldToAds = pluginName == "GodMod" && bossModAi != 1 && ShouldYieldGodModApproach();
+        if (yieldToAds)
+        {
+            // God Mod can clear the active combat preset on its way to idle.
+            // The ADS handoff verifies that state along with the owned selector.
+            if (!plugin.AutorotIpcService.YieldGodModMovementToAds(SendGodModCommand))
+                return false;
+        }
+        else if (bossModAi != 1 && (pluginName is "BMR" or "GodMod" or "VBM")
             && !plugin.AutorotIpcService.CanResumeOwnedBossModAi())
             return false;
         if (bossModAi != 1 && AutorotIpcService.IsNativeBossModProvider(GetBossModPresetProvider(pluginName)))
@@ -1904,11 +1915,9 @@ public partial class CombatService
                 && !plugin.AutorotIpcService.ApplyOwnedAutomaticTargeting(command => TrySendCommand(command)))
                 return false;
         }
-        if (pluginName == "GodMod" && bossModAi != 1 && ShouldYieldGodModApproach())
+        if (yieldToAds)
         {
-            if (!SendCommand("/gmai forbidactions off")
-                || !plugin.AutorotIpcService.YieldGodModMovementToAds(commandSender ?? (command => Plugin.CommandManager.ProcessCommand(command))))
-                return false;
+            if (!SendCommand("/gmai forbidactions off")) return false;
             adsGodModAiYielded = true;
             Plugin.Log.Information($"Combat: God Mod autorotation retained while ADS owns the approach after {reason}.");
             return targetingRestored;
@@ -1919,7 +1928,10 @@ public partial class CombatService
         {
             if (optionalBmrOffAbsent && command == "/bmrai off")
                 continue;
-            if (!SendCommand(command))
+            var accepted = pluginName == "GodMod" && command == "/bmrai on"
+                ? plugin.AutorotIpcService.SendBossModAiCommand("/gmai on", SendGodModCommand)
+                : SendCommand(command);
+            if (!accepted)
                 return false;
         }
 

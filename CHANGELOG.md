@@ -1,3 +1,7 @@
+2026-12-29 - 4.4.0.5 - Resume ADS movement after combat
+
+- **Fixed ADS getting stuck after combat with God Mod.** FrenRider can hand movement back to ADS when God Mod clears its active combat preset between fights.
+
 2026-12-29 - 4.4.0.4 - God Mod movement handoff
 
 - **Fixed God Mod movement while ADS approaches an objective.** FrenRider keeps the selected combat preset active while ADS moves and gives movement back to God Mod when combat begins.

@@ -1938,6 +1938,36 @@ public sealed class ExternalAutomationCleanupServiceTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AdsApproachYieldsGodModAfterCombatWithoutOverwritingAnotherPreset(bool externalPreset)
+    {
+        const string preset = "Next";
+        var native = new NativeBossModProvider("BMR", "Original", internalName: "GodMod");
+        using var service = native.CreateService();
+        using var runtime = new QuestingCombatRuntime(service, native.Interface, native.Log, 5, commandSender: native.SendCommand);
+        runtime.StopActivity();
+        runtime.Conditions.Add(ConditionFlag.BoundByDuty);
+        runtime.Profile.BossModAI = 0;
+        typeof(AdsIntegrationService).GetProperty(nameof(AdsIntegrationService.IsControllingDuty))!
+            .SetValue(runtime.Host.AdsIntegrationService, true);
+        Assert.True(service.PrepareOwnedBossModSettings("GodMod", "account", "character", runtime.Profile));
+        Assert.True(service.ApplyBossModPreset("GodMod", preset));
+        Assert.True(service.SendBossModAiCommand("/gmai on", native.SendCommand));
+        Assert.True(service.ApplyBossModPreset("GodMod", preset));
+        native.Active = externalPreset ? ["External"] : [];
+        native.Writes.Clear();
+        Assert.False(service.CanResumeOwnedBossModAi());
+
+        Assert.Equal(!externalPreset, runtime.Call("ApplyConfiguredBossModAiState", runtime.Profile, "GodMod", "ADS movement handoff"));
+
+        Assert.Equal(externalPreset, native.AiEnabled);
+        Assert.Equal(externalPreset ? ["External"] : new[] { preset }, native.Active);
+        if (externalPreset) Assert.Empty(native.Writes);
+        else Assert.Contains("/gmai off", native.Writes);
+    }
+
+    [Theory]
     [InlineData("BMR", 0)]
     [InlineData("VBM", 1)]
     [InlineData("GodMod", 5)]
