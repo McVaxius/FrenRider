@@ -7,32 +7,42 @@ using FrenRider.Services;
 namespace FrenRider.IPC;
 
 /// <summary>
-/// Minimal IPC surface used by Questionable Companion's hunt-log combat mode.
+/// Active character combat settings for companion plugins.
 /// </summary>
 public sealed class CombatOnlyIPC : IDisposable
 {
     public const string IsReadyEndpoint = "FrenRider.CombatOnly.IsReady";
     public const string ClearFrenNameEndpoint = "FrenRider.CombatOnly.ClearFrenName";
+    public const string GmcAggroEndpoint = "FrenRider.GmcAggro.GetModes.v1";
 
     private readonly ConfigManager configManager;
     private readonly IPluginLog log;
     private readonly ICallGateProvider<bool> isReadyProvider;
     private readonly ICallGateProvider<bool> clearFrenNameProvider;
+    private readonly ICallGateProvider<(int InDuty, int OutsideDuty)> gmcAggroProvider;
 
     public CombatOnlyIPC(IDalamudPluginInterface pluginInterface, ConfigManager configManager, IPluginLog log)
+        : this(pluginInterface, configManager, log, static () => false)
+    {
+    }
+
+    internal CombatOnlyIPC(IDalamudPluginInterface pluginInterface, ConfigManager configManager, IPluginLog log, Func<bool> characterAvailable)
     {
         this.configManager = configManager;
         this.log = log;
 
         isReadyProvider = pluginInterface.GetIpcProvider<bool>(IsReadyEndpoint);
         clearFrenNameProvider = pluginInterface.GetIpcProvider<bool>(ClearFrenNameEndpoint);
+        gmcAggroProvider = pluginInterface.GetIpcProvider<(int InDuty, int OutsideDuty)>(GmcAggroEndpoint);
 
         isReadyProvider.RegisterFunc(() => true);
         clearFrenNameProvider.RegisterFunc(ClearActiveFrenName);
+        gmcAggroProvider.RegisterFunc(() => characterAvailable() ? configManager.GetGmcAggroModes() : (-1, -1));
     }
 
     public void Dispose()
     {
+        gmcAggroProvider.UnregisterFunc();
         clearFrenNameProvider.UnregisterFunc();
         isReadyProvider.UnregisterFunc();
     }

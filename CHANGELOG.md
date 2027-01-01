@@ -1,3 +1,7 @@
+Unreleased - GMC aggro settings
+
+- **Added per-character GMC aggro settings.** Use the Combat tab or the GMC aggro popup in `/fr mini` to choose separate modes in and out of duty. Both controls appear when GMC is installed. **Use GMC setting** follows the relevant default in GMC.
+
 2026-12-29 - 4.4.0.5 - Resume ADS movement after combat
 
 - **Fixed ADS getting stuck after combat with God Mod.** FrenRider can hand movement back to ADS when God Mod clears its active combat preset between fights.

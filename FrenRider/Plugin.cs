@@ -310,7 +310,8 @@ public sealed partial class Plugin : IDalamudPlugin
         ExitBehaviourService = new ExitBehaviourService(this, FrenTracker, ZoneService);
         FateSyncService = new FateSyncService(this, ZoneService);
         YesAlreadyIPC = new YesAlreadyIPC(Log);
-        CombatOnlyIPC = new CombatOnlyIPC(PluginInterface, ConfigManager, Log);
+        CombatOnlyIPC = new CombatOnlyIPC(PluginInterface, ConfigManager, Log,
+            () => ClientState.IsLoggedIn && !Condition[ConditionFlag.LoggingOut]);
         AutoYesService = new AutoYesService(this, Condition, Log);
         RespawnService = new RespawnService(this);
         PhoenixDownRecoveryService = new PhoenixDownRecoveryService(new NativePhoenixRecoveryRuntime(this));

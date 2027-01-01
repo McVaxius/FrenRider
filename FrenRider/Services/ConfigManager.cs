@@ -520,6 +520,11 @@ public class ConfigManager : IDadProfileStore
     internal bool TryGetLocalActiveConfig(out CharacterConfig? activeConfig)
         => TryResolveActiveConfig(GetCurrentAccount(), CurrentAccountId, ActiveCharacterKey, out activeConfig);
 
+    internal (int InDuty, int OutsideDuty) GetGmcAggroModes()
+        => TryGetLocalActiveConfig(out var config) && config != null
+            ? ((int)config.GmcAggroInDuty, (int)config.GmcAggroOutsideDuty)
+            : (-1, -1);
+
     internal AutomaticTargetFilterSettings GetEffectiveAutomaticTargetFilter(AutomaticTargetFilterSettings globalSettings)
     {
         if (!TryGetLocalActiveConfig(out var localConfig) || localConfig == null)

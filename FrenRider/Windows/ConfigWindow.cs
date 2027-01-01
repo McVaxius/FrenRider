@@ -1927,6 +1927,12 @@ public partial class ConfigWindow : Window, IDisposable
                 UiGui.TextWrapped("Temporary DAD profile supplies the effective rotation; the controls below edit the saved profile.");
         }, 2);
         UiGui.LcarsPanel("##CombatAutomaticTargetFilter", DrawAutomaticTargetFilterSettings, 1);
+        if (GmcAggroControls.IsInstalled)
+            UiGui.LcarsPanel("##CombatGmcAggro", () =>
+            {
+                UiGui.SettingsSection("GMC aggro", "Aggro outside duty", "Aggro in duty");
+                if (GmcAggroControls.Draw(config)) SaveEditingAccount();
+            }, 1);
         MaterialSettings.Columns("##CombatGroups", UiGui.SettingsMinimum("Rotation Plugin (Foray)", "RSR Operating Mode", "Configure rotation preset manually"), () =>
         {
             UiGui.LcarsPanel("##CombatSection0", () =>

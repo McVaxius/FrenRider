@@ -131,9 +131,30 @@ public sealed class MagiaMiniWindow : Window, IDisposable
         if (IsEurekaTerritory(plugin.ZoneService.TerritoryId))
             UiGui.LcarsPanel("##FrenRiderMiniMagiaFrame", DrawMagiaControls, 2);
         UiGui.LcarsPanel("##FrenRiderMiniTargetFilter", DrawTargetFilter, 2);
+        if (GmcAggroControls.IsInstalled)
+            UiGui.LcarsPanel("##FrenRiderMiniGmcAggro", DrawGmcAggro, 2);
         if (!FrenRiderPresentation.IsLcars) ImGui.Separator();
         UiGui.LcarsPanel("##FrenRiderMiniCompanionFrame", () => UiGui.DrawCompanionPurchases(plugin, config, mini: true), 1);
         if (FrenRiderPresentation.IsLcars) FrenRiderPresentation.LcarsFooter(UiText.T("Fren Rider Mini"));
+    }
+
+    private void DrawGmcAggro()
+    {
+        if (!Plugin.ClientState.IsLoggedIn || !plugin.ConfigManager.TryGetLocalActiveConfig(out var saved) || saved == null)
+        {
+            UiGui.TextDisabled("No active saved character");
+            return;
+        }
+
+        const string popup = "##miniGmcAggro";
+        if (UiGui.Button("GMC aggro")) ImGui.OpenPopup(popup);
+        ImGui.SetNextWindowSize(new Vector2(UiHelpers.Scale(355), 0), ImGuiCond.Always);
+        if (!ImGui.BeginPopup(popup)) return;
+        try
+        {
+            if (GmcAggroControls.Draw(saved)) plugin.ConfigManager.SaveCurrentAccount();
+        }
+        finally { ImGui.EndPopup(); }
     }
 
     private void DrawRunControls(CharacterConfig config)

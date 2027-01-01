@@ -6,6 +6,7 @@ namespace FrenRider.Models;
 
 public enum PhoenixRecoveryLimitMode { StartedCasts, Time }
 public enum FrenRiderActivationMode { AlwaysOn, DutyOnly }
+public enum GmcAggroMode { Inherit = -1, Auto, AllAttackable, Engaged, SoloDuty, Solo, SmartSolo }
 public enum ArcanistJobPreference { Scholar, Summoner }
 public enum RepairCity { Automatic = 0, Uldah = 1, Gridania = 2, Limsa = 3, Ishgard = 4, Crystarium = 5, Sharlayan = 6, Tuliyollal = 7 }
 
@@ -172,6 +173,8 @@ public class CharacterConfig
     }
     public int RotationType { get; set; } = 0; // 0=Auto, 1=Manual, 2=None, 3=Support
     public int RsrAggroType { get; set; } = DefaultRsrAggroType; // Matches RSR TargetHostileType ordering
+    public GmcAggroMode GmcAggroInDuty { get; set; } = GmcAggroMode.Inherit;
+    public GmcAggroMode GmcAggroOutsideDuty { get; set; } = GmcAggroMode.Inherit;
     public bool BmrReduceActivationRangeForOutdoorAreas { get; set; } = false;
     public bool BmrDisableHuntModules { get; set; } = false;
     public bool BmrDisableQueenLunatender { get; set; } = false;
@@ -368,6 +371,8 @@ public class CharacterConfig
             LimitBreak = LimitBreak.Clone(),
             RotationType = RotationType,
             RsrAggroType = RsrAggroType,
+            GmcAggroInDuty = GmcAggroInDuty,
+            GmcAggroOutsideDuty = GmcAggroOutsideDuty,
             BmrReduceActivationRangeForOutdoorAreas = BmrReduceActivationRangeForOutdoorAreas,
             BmrDisableHuntModules = BmrDisableHuntModules,
             BmrDisableQueenLunatender = BmrDisableQueenLunatender,
