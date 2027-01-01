@@ -1,6 +1,6 @@
-Unreleased - GMC aggro settings
+2027-01-01 - 4.4.0.6 - Per-character GMC aggro settings
 
-- **Added per-character GMC aggro settings.** Use the Combat tab or the GMC aggro popup in `/fr mini` to choose separate modes in and out of duty. Both controls appear when GMC is installed. **Use GMC setting** follows the relevant default in GMC.
+- **Added per-character GMC aggro settings.** Open the **Combat** tab or the **GMC aggro** popup in `/fr mini` to choose separate modes inside and outside duties. **Use GMC setting** follows your GMC preference for that location. The controls appear when GMC is installed and require GMC 4.1.1.14 or later to take effect.
 
 2026-12-29 - 4.4.0.5 - Resume ADS movement after combat
 

@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Plugin;
 using FrenRider.Models;
 
 namespace FrenRider.Windows;
 
 internal static class GmcAggroControls
 {
+    private static readonly Version MinimumGmcVersion = new(4, 1, 1, 14);
     private static readonly (string Label, string Help)[] Choices =
     [
         ("Use GMC setting", "Use the matching aggro setting in GMC."),
@@ -19,11 +21,16 @@ internal static class GmcAggroControls
     ];
     private static readonly string[] Labels = Choices.Select(choice => choice.Label).ToArray();
 
-    internal static bool IsInstalled => Plugin.PluginInterface?.InstalledPlugins?.Any(plugin =>
-        string.Equals(plugin.InternalName, "BMRVariantLoader", StringComparison.Ordinal)) == true;
+    private static IExposedPlugin? InstalledGmc => Plugin.PluginInterface?.InstalledPlugins?.FirstOrDefault(plugin =>
+        string.Equals(plugin.InternalName, "BMRVariantLoader", StringComparison.Ordinal));
+
+    internal static bool IsInstalled => InstalledGmc != null;
 
     internal static bool Draw(CharacterConfig config)
     {
+        if (InstalledGmc?.Version is { } installed && installed < MinimumGmcVersion)
+            UiGui.TextWrapped("Update GMC to 4.1.1.14 or later to apply these character settings.");
+
         var inside = config.GmcAggroInDuty;
         var outside = config.GmcAggroOutsideDuty;
         var changed = DrawMode("Aggro outside duty", ref outside);
